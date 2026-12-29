@@ -1,0 +1,6 @@
+singleton Tokens 1.0 Tokens.qml
+GlassPanel 1.0 GlassPanel.qml
+GlassButton 1.0 GlassButton.qml
+GlassField 1.0 GlassField.qml
+GlassSwitch 1.0 GlassSwitch.qml
+GlassMeter 1.0 GlassMeter.qml

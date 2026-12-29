@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "fibly.resources",
+  "name": "System resources",
+  "version": "1.0.0",
+  "description": "Live CPU, memory and storage meters for the glass bar",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Resources.qml"
+  },
+  "barWidget": {
+    "displayName": "System resources",
+    "category": "System",
+    "defaultSection": "right",
+    "allowMultiple": false
+  },
+  "author": "Fibly"
+}

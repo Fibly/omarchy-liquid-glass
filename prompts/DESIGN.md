@@ -1,0 +1,25 @@
+# Design with Fibly Liquid Glass
+
+Use this prompt when building a screen or adapting an existing app. Include the [style guide](../docs/STYLE.md), [tokens](../library/tokens.json) and [interactive reference](../examples/index.html) with the task. For a complete implementation, consult the [browser](../library/examples/focus.html) or [Qt Quick](../library/examples/FocusView.qml) focus timer.
+
+---
+
+Apply the Fibly Liquid Glass design system to the requested interface. Preserve the app's actions, platform conventions, data and navigation. Identify the main task, the primary action and the information that must stay visible at the smallest supported size.
+
+**Start with layout.** Establish one alignment grid for headings, icons, values and controls. Use 18 logical pixels of panel padding, 8–12 between related items and 16–24 between groups. Aim for 36 px desktop rows and 44 px touch targets. Reserve trailing action slots so hovering never shifts a shortcut. Give scrollable content a bounded viewport and a reachable exit.
+
+**Choose a material for each surface.** Use a continuous rounded contour with a thin pearl rim and soft inner edge. Light the top left and bottom right. Leave the center quiet for text. Blur the background once. Use one panel for related rows and let gaps show through. Match the reference against flat black and a bright image. Check all four corners for diagonal joins.
+
+**Adapt color with restraint.** Use the provided wallpaper palette when available. The dominant hue tints the body. A separate vivid accent marks the active item, focus and filled meters. Start with Lavender Afterglow for an unknown backdrop. Use a more opaque body on bright scenes and a solid fallback when blur is unavailable. Keep status meanings stable and pair color with an icon or label.
+
+**Connect the desktop palette only when the host opts in.** Follow the [integration guide](../docs/STYLE.md#follow-the-desktop-palette). In Qt, call `installGlassPalette(engine)` before loading QML and bind the panel's `tones` to `desktopGlass.tones`. For a local web view, pass host-validated colors to `FiblyGlass.setPalette`. Keep file access in the host. Check the result with the palette present, changed and absent.
+
+**Use the shared controls.** Prefer the packaged CSS or Qt Quick components. For another toolkit, map the source tokens to its native style API. Use the user's regular app icons in launcher results. Draw small system icons on a 24-unit grid with rounded strokes. Align numbers using tabular figures. Show unavailable readings explicitly and keep zero distinct.
+
+**Make every state work.** Support pointer, keyboard and touch where applicable. Show focus, hover, press, selected, disabled, empty and error states. Use the app's existing shortcuts. Make drag operations possible with the keyboard. Keep focus and scroll position during reordering. Include recovery for removable items.
+
+**Use motion for feedback.** Start with 156 ms entry, 96 ms exit and the library easing curves. Use the panel timings when a bar control opens a popup. Move a reflection along the edge without moving text. Reserve the larger bounds during a resize so the lower corners stay visible. Reverse animations from their current value. Stop decorative motion in reduced-motion mode. Keep pointer hit regions aligned throughout.
+
+**Verify the result.** Render small and large views. Try light and dark images, long labels, increased text size, right-to-left text, keyboard-only operation, solid mode and rapid input. Measure contrast after composition, including a bright window over dark wallpaper. Include small details such as neighboring dates, menu arrows and drag handles. Check that every control does what its label says, including undo and dismissal. Fix visible issues and repeat the checks.
+
+Deliver the finished interface with its reusable components. Summarize the specific choices, show what you tested and flag any unverified platform behavior or sample data. Keep application-specific overrides local to the app. If a shared token must change, regenerate the exports and verify the other examples.

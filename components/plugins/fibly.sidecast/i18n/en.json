@@ -1,0 +1,23 @@
+{
+  "bar.cast": "Cast screen",
+  "bar.casting": "Casting to %1. Click to manage",
+  "panel.title": "Cast",
+  "panel.rescan": "Rescan",
+  "panel.scanning": "Looking for receivers…",
+  "panel.none": "No AirPlay or Google Cast receivers found on this network.",
+  "panel.secondary": "AirPlay secondary display",
+  "panel.secondaryHint": "Match the receiver’s resolution and aspect ratio",
+  "panel.pickSecondary": "Enter a TV code if asked, then select Sidecast-AirPlay in the picker. Move your player to that display.",
+  "panel.audio": "Desktop audio",
+  "panel.audioHint": "Mirror what your speakers play",
+  "panel.mirroring": "Mirroring to %1",
+  "panel.starting": "Starting…",
+  "panel.stop": "Stop",
+  "panel.open": "Open Sidecast",
+  "panel.ended": "The session ended. Open Sidecast for details.",
+  "panel.credential": "TV code or password",
+  "panel.pair": "Pair",
+  "panel.waiting": "Connecting. If your TV shows a code, enter it below.",
+  "panel.codeAsked": "Your TV wants a code. Enter it below.",
+  "panel.pick": "Choose a window or screen in the picker that opens."
+}

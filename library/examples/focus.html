@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus timer · Fibly</title>
+<link rel="stylesheet" href="../web/tokens.css">
+<link rel="stylesheet" href="../web/glass.css">
+<style>
+  body {
+    margin: 0;
+    padding: 16px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    background: #252148 url(horizon.svg) center / cover fixed;
+  }
+  main.fg-panel { width: min(100%, 360px); padding: 24px; }
+  header, .duration, .actions { display: flex; align-items: center; gap: 12px; }
+  header, .duration { justify-content: space-between; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: var(--fg-type-panel-title); font-weight: 600; line-height: 1.2; }
+  #state { color: var(--fg-color-muted); font-size: 13px; }
+  #remaining {
+    display: block;
+    font-size: clamp(42px, 16vw, 62px);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.03em;
+    line-height: 1.2;
+    text-align: center;
+    margin: 20px auto;
+  }
+  .duration { margin-top: 18px; }
+  #minutes { inline-size: 86px; text-align: center; font-variant-numeric: tabular-nums; }
+  #minutes[readonly] { color: var(--fg-color-muted); }
+  #error { color: var(--fg-color-danger); margin: 8px 0 0; font-size: 13px; }
+  .actions { margin-block: 18px; }
+  .actions button { flex: 1; }
+  .fg-switch { display: flex; }
+  .fg-switch + .fg-switch { margin-top: 6px; }
+  .settings { padding-top: 12px; border-top: 1px solid #ffffff33; }
+  @media (max-width: 340px) {
+    main.fg-panel { padding: 18px; }
+    .actions button { padding-inline: 8px; }
+  }
+</style>
+</head>
+<body>
+<main class="fg-glass fg-panel">
+  <header><h1>Focus timer</h1><span role="status" id="state">Ready</span></header>
+  <span id="remaining" role="timer" aria-label="Time remaining">25:00</span>
+  <label class="fg-meter">
+    Elapsed <span id="percent">0%</span>
+    <progress id="elapsed" value="0" max="100">0%</progress>
+  </label>
+  <form id="session" novalidate>
+    <label class="duration">Minutes
+      <input class="fg-field" id="minutes" type="text" inputmode="numeric" value="25"
+             aria-describedby="error" autocomplete="off">
+    </label>
+    <p id="error" role="alert" hidden>Enter a whole number from 1 to 180.</p>
+    <div class="actions">
+      <button type="submit" class="fg-button fg-primary" id="start">Start</button>
+      <button type="button" class="fg-button" id="reset" disabled>Reset</button>
+    </div>
+  </form>
+  <div class="settings">
+    <label class="fg-switch">Solid panel<input type="checkbox" role="switch" id="solid"></label>
+    <label class="fg-switch">Reduce motion<input type="checkbox" role="switch" id="still"></label>
+  </div>
+</main>
+<script src="../web/glass.js"></script>
+<script src="timer.js"></script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const input = get("minutes");
+let session = initial(input.value);
+let pulse;
+function show(next) {
+  session = next;
+  clearTimeout(pulse);
+  const active = session.phase === "Running";
+  const value = progress(session);
+  const content = { remaining: display(session), state: session.phase, start: label(session),
+    percent: value + "%", elapsed: value + "%" };
+  for (const [id, text] of Object.entries(content))
+    if (get(id).textContent !== text) get(id).textContent = text;
+  get("elapsed").value = value;
+  get("start").disabled = !session.total;
+  get("reset").disabled = session.phase === "Ready";
+  input.readOnly = active || session.phase === "Paused";
+  input.setAttribute("aria-invalid", !session.total);
+  get("error").hidden = !!session.total;
+  if (active) pulse = setTimeout(() => show(tick(session, Date.now())), session.left % 1000 || 1000);
+}
+input.addEventListener("input", () => show(initial(input.value)));
+get("session").addEventListener("submit", event => {
+  event.preventDefault();
+  if (!session.total) return input.focus();
+  show(toggle(session, Date.now()));
+  get("start").focus();
+});
+get("reset").onclick = () => {
+  if (!session.total) input.value = "25";
+  show(initial(input.value));
+  input.focus();
+  input.select();
+};
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && session.phase === "Running") show(toggle(session, Date.now()));
+});
+document.addEventListener("visibilitychange", () => show(tick(session, Date.now())));
+for (const id of ["solid", "still"]) {
+  const apply = () => document.body.toggleAttribute("data-fg-" + id, get(id).checked);
+  get(id).onchange = apply;
+  apply();
+}
+FiblyGlass.bind();
+show(session);
+</script>
+</body>
+</html>

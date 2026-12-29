@@ -1,0 +1,5 @@
+{
+  "title":"Resources","processor":"CPU","memory":"Memory","storage":"Storage","network":"Network",
+  "edit":"Customize bar","loading":"Measuring…","tip":"CPU %1  ·  Memory %2  ·  Storage %3",
+  "gib":"%1 GiB","used":"%1 of %2","threads":"%1 threads","temp":"%1 °C","kb":"%1 KiB/s","mb":"%1 MiB/s"
+}

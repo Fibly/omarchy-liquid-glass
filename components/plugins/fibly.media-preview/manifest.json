@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "fibly.media-preview",
+  "name": "Now playing",
+  "version": "1.1.0",
+  "author": "Fibly",
+  "description": "Animated now-playing preview with cover art and playback controls.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "MediaPreview.qml"
+  },
+  "barWidget": {
+    "displayName": "Now playing",
+    "description": "See what is playing and open the media preview from the bar.",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "centerEnd"
+  }
+}

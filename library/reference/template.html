@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Liquid Glass · Fibly</title>
+<style>
+/*@TOKENS_CSS*/
+/*@KIT_CSS*/
+/*@SITE_CSS*/
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <linearGradient id="pearl" gradientTransform="rotate(38)">
+      <stop stop-color="#ffe9fa"/><stop offset=".55" stop-color="#c6abff"/><stop offset="1" stop-color="#8383ff"/>
+    </linearGradient>
+    <symbol id="mark" viewBox="0 0 36 36">
+      <path fill="url(#pearl)" stroke="none" fill-rule="evenodd" d="M3 29C3 20 6 8 13 4C19 0 29 2 34 6C31 12 26 15 19 15C14 15 10 19 8 26L6 33L3 33ZM9 17C13 12 18 12 23 11C26 10 28 8 29 7C18 3 12 8 9 17ZM11 29C12 22 16 18 21 18C25 18 28 19 30 21C27 26 22 28 16 28L14 33H10ZM15 25C18 25 22 25 25 22C21 20 17 21 15 25Z"/>
+    </symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="battery" viewBox="0 0 24 24"><rect x="1" y="6" width="19" height="12" rx="3"/><path d="M23 10v4M5 12h9" stroke-width="3"/></symbol>
+    <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8Q12 -1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M11.8 20H12.2"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2ZM16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M2 7H6M12 7H22M2 17H12M18 17H22"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 15a2 2 0 0 1-1-2V6a3 3 0 0 1 3-3h7a2 2 0 0 1 2 2"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></symbol>
+    <symbol id="lens" viewBox="0 0 24 24"><path d="M20 15A8 8 0 0 1 8 4 9 9 0 1 0 20 15Z"/><path d="M18 2Q18 6 22 6Q18 6 18 10Q18 6 14 6Q18 6 18 2Z"/></symbol>
+    <symbol id="speed" viewBox="0 0 24 24"><path d="M3 17Q2 15 2 13A10 10 0 1 1 22 13Q22 15 21 17M12 13l5-5"/><circle cx="12" cy="13" r="1.5"/></symbol>
+  </defs>
+</svg>
+<a class="skip" href="#desktop">Skip to the preview</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#preview"><svg aria-hidden="true"><use href="#mark"/></svg>Fibly</a>
+    <nav aria-label="Reference"><a href="#preview">Preview</a><a href="#components">Components</a><a href="#tokens">Tokens</a></nav>
+    <div class="toggles">
+      <button id="still" type="button" aria-pressed="false" title="Reduce motion"><svg aria-hidden="true"><use href="#speed"/></svg><span>Reduce motion</span></button>
+      <button id="solid" type="button" aria-pressed="false" title="Use solid panels"><svg aria-hidden="true"><use href="#lens"/></svg><span>Solid panels</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="preview">
+  <section aria-labelledby="title">
+    <div class="heading">
+      <div><h1 id="title">Liquid Glass</h1><p>Adaptive surfaces and controls for the web and Qt Quick.</p></div>
+      <div class="studies" role="group" aria-label="Wallpaper"></div>
+    </div>
+    <div id="desktop" tabindex="-1" aria-label="Interactive desktop preview">
+      <canvas id="scene" width="1840" height="828" aria-hidden="true"></canvas>
+      <div class="status" data-fg-strip>
+        <div class="fg-glass fg-bar date"><time id="clock"></time></div>
+        <div class="fg-glass fg-bar fg-workspaces spaces" role="group" aria-label="Preview workspace">
+          <button aria-label="Launcher" aria-pressed="true" data-fg-occupied data-space="0">1</button>
+          <button aria-label="Resources" aria-pressed="false" data-space="1">2</button>
+          <button aria-label="Controls" aria-pressed="false" data-space="2">3</button>
+        </div>
+        <div class="fg-glass fg-bar indicators">
+          <svg aria-hidden="true"><use href="#wifi"/></svg><svg aria-hidden="true"><use href="#sound"/></svg>
+          <button id="usage" type="button" aria-label="System resources" aria-controls="resources" aria-expanded="false" title="System resources">
+            <span></span><span></span><span></span>
+          </button>
+          <svg aria-hidden="true"><use href="#battery"/></svg>
+        </div>
+      </div>
+      <div class="center">
+        <section class="fg-glass fg-launcher" id="launcher" aria-label="Launcher">
+          <form id="query" role="search">
+            <svg aria-hidden="true"><use href="#search"/></svg>
+            <input id="term" aria-label="Search the demo apps" aria-controls="results" placeholder="Search apps…" type="search" autocomplete="off" spellcheck="false">
+            <button aria-label="Open controls" type="button" data-space="2"><svg aria-hidden="true"><use href="#sliders"/></svg></button>
+          </form>
+          <div id="icons"></div>
+          <div id="results" aria-live="polite" hidden></div>
+        </section>
+        <section class="fg-glass fg-panel" id="resources" hidden>
+          <div class="panel-title"><h2>Resources</h2><span class="sample">Sample data</span></div>
+          <label class="fg-meter"><span>CPU <small>8 threads</small></span><span>28%</span><progress value="28" max="100">28%</progress></label>
+          <label class="fg-meter"><span>Memory <small>8.6 GiB of 16 GiB</small></span><span>54%</span><progress value="54" max="100">54%</progress></label>
+          <label class="fg-meter"><span>Storage <small>369 GiB of 512 GiB</small></span><span>72%</span><progress value="72" max="100">72%</progress></label>
+          <button type="button" class="fg-button" id="refresh">Refresh sample</button>
+        </section>
+        <section class="fg-glass fg-panel" id="controls" hidden>
+          <div class="panel-title"><h2>Controls</h2><svg aria-hidden="true"><use href="#sliders"/></svg></div>
+          <label class="fg-switch">Solid panels<input role="switch" type="checkbox" id="solid-switch"></label>
+          <label class="fg-switch">Reduce motion<input role="switch" type="checkbox" id="still-switch"></label>
+          <label class="range">Volume<output for="volume">68%</output><input type="range" value="68" id="volume" min="0" max="100"></label>
+          <button type="button" class="fg-button fg-primary" data-space="0">Done</button>
+        </section>
+      </div>
+      <div class="fg-glass fg-toast" role="status" id="message" hidden>
+        <svg aria-hidden="true"><use href="#check"/></svg><span></span>
+      </div>
+    </div>
+    <div class="caption">
+      <div><button aria-label="Previous workspace" type="button" id="prev"><svg aria-hidden="true"><use href="#back"/></svg></button>
+        <strong aria-live="polite" id="current">Launcher</strong><button aria-label="Next workspace" type="button" id="next"><svg aria-hidden="true"><use href="#right"/></svg></button>
+      </div>
+      <p id="tip">Search the preview apps or switch workspaces.</p>
+      <div id="swatches" aria-label="Extracted wallpaper colors"></div>
+    </div>
+  </section>
+  <section id="components" aria-labelledby="components-label" class="chapter">
+    <div class="heading">
+      <div><h2 id="components-label">Components</h2><p>Try a control, then copy its markup into your app.</p></div>
+      <div class="tabs" role="group" aria-label="Code language">
+        <button type="button" aria-pressed="true" data-language="web">Web</button>
+        <button type="button" aria-pressed="false" data-language="qml">Qt Quick</button>
+      </div>
+    </div>
+    <div class="workbench">
+      <div id="component-list" role="group" aria-label="Component"></div>
+      <div class="specimen">
+        <canvas id="sample-art" width="760" height="550" aria-hidden="true"></canvas>
+        <div class="fg-glass fg-panel" id="piece"></div>
+      </div>
+      <div class="source">
+        <div><strong id="snippet-title">Button</strong><button type="button" class="copy" id="copy"><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span></button></div>
+        <pre tabindex="0"><code id="code"></code></pre>
+        <p id="requirements"></p>
+      </div>
+    </div>
+  </section>
+  <section id="tokens" aria-labelledby="token-heading" class="chapter">
+    <div class="heading">
+      <div><h2 id="token-heading">Design tokens</h2><p>Inspect the defaults or export the current wallpaper palette.</p></div>
+      <div class="exports">
+        <button type="button" class="fg-button" id="palette"><svg aria-hidden="true"><use href="#download"/></svg>Palette</button>
+        <button type="button" class="fg-button fg-primary" id="json"><svg aria-hidden="true"><use href="#download"/></svg>All tokens</button>
+      </div>
+    </div>
+    <div class="filter">
+      <label>Category<select class="fg-field" id="group"></select></label>
+      <label>Find a token<input type="search" class="fg-field" id="token-query" placeholder="Filter by name or value"></label>
+    </div>
+    <div id="token-list"></div>
+  </section>
+</main>
+<footer class="wrap"><span>Fibly · Liquid Glass 1.0</span><a href="#preview">Back to preview ↑</a><span>MIT</span></footer>
+<p class="announce" role="status" id="live"></p>
+<script type="application/json" id="defaults">/*@TOKENS*/</script>
+<script>/*@KIT_JS*/</script>
+<script>
+"use strict";
+/*@ART*/
+/*@SITE_JS*/
+</script>
+</body>
+</html>

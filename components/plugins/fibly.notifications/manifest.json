@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "fibly.notifications",
+  "name": "Glass Notifications",
+  "version": "2.0.0",
+  "author": "Fibly",
+  "description": "Notification daemon: grouped stacks, inline actions, Do Not Disturb, and history",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.notifications"
+  }
+}

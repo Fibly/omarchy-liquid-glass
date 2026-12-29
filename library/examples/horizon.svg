@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="940" viewBox="0 0 1440 940">
+  <title>Last light on the lake</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#1a1948"/><stop offset=".32" stop-color="#56549b"/><stop offset=".62" stop-color="#bf87b3"/><stop offset=".86" stop-color="#ffae9d"/><stop offset="1" stop-color="#ffdeaa"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ffdda5" stop-opacity=".8"/><stop offset=".32" stop-color="#ff9b87" stop-opacity=".46"/><stop offset="1" stop-color="#ef6097" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#ce87a6"/><stop offset=".37" stop-color="#615aa0"/><stop offset="1" stop-color="#202552"/>
+    </linearGradient>
+    <linearGradient id="front" x2=".6" y2="1">
+      <stop stop-color="#343968"/><stop offset="1" stop-color="#11132c"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1440V560H0Z"/>
+  <circle cx="1120" cy="391" r="482" fill="url(#halo)"/>
+  <path fill="#fff3e3" d="M133 145h4v4h-4zM236 80h2v2h-2zM276 177h2v2h-2zM412 202h3v3h-3zM321 131h3v3h-3zM1115 79h3v3h-3zM1312 137h4v4h-4zM1195 155h2v2h-2zM986 141h2v2h-2zM780 110h2v2h-2z"/>
+  <path fill="none" stroke="#fdeffe" stroke-width="2" stroke-linecap="round" d="M223 219v14m-6-7h12m775-134v12m-5-6h10M520 70v8m-4-4h8"/>
+  <g fill="#ffc7c5" opacity=".21">
+    <path d="M0 266Q220 264 438 311L98 289 0 284ZM21 311Q163 306 417 348L120 326Z"/>
+    <path d="M1440 227Q1221 247 970 315L1321 257 1440 251ZM1400 281Q1218 302 1154 330Z"/>
+  </g>
+  <circle cx="1120" cy="392" r="63" fill="#fff2ce"/>
+  <path fill="#b0739d" d="M0 420 162 370 187 379 210 372 257 389 311 376 448 427 632 461 844 480 949 445 993 457 1048 417 1083 431 1186 406 1222 388 1296 396 1374 359 1440 368V570H0Z"/>
+  <path fill="#795c95" d="M0 343 73 357 191 411 234 409 268 430 306 427 404 465 479 447 617 473 784 512 960 489 1117 468 1182 433 1216 438 1308 404 1386 406 1440 369V570H0Z"/>
+  <path fill="#464880" d="M0 416 87 439 132 449 216 476 283 486 360 516 427 520 521 551 852 564 1058 522 1110 512 1184 500 1282 451 1312 449 1377 421 1440 419V573H0Z"/>
+  <path fill="url(#water)" d="M0 544H1440V940H0Z"/>
+  <path fill="#fbb498" opacity=".67" d="M975 544h309l-111 8 63 7-92 3 68 5-116 9 107 5-65 4 45 4-90 7 86 7-112 3 110 9-135-5 44-8-34-4 51-7-67-6 54-6-103-8 64-9-46-4 55-3Z"/>
+  <path fill="none" stroke="#dac9ff" stroke-opacity=".38" stroke-width="2" d="M140 625h256m-146 32h210m-356 35h220m240 29h54m113 81h173m2-30h144m-55-60h180m-95-62h250m-271-4h72m-68 14h90m-56 15h54m-67 11h49m-32 56h43M375 846h154"/>
+  <path fill="url(#front)" d="M0 472Q208 507 405 551L270 563 344 570 110 583 200 591 0 606ZM1440 451Q1296 506 1202 530L1143 548 1281 556 1226 564 1440 581Z"/>
+  <path fill="#171a3b" d="M0 654 47 658 138 715 182 735 235 750 304 786 425 843 540 872 643 904 701 940H0ZM1440 625 1347 665 1291 718 1217 742 1129 804 1092 808 951 872 895 896 739 940H1440Z"/>
+  <path fill="#0e122a" d="M0 736 125 800 223 817 322 879 392 898 476 940H0ZM1440 720 1330 772 1241 836 1146 854 1028 940H1440Z"/>
+</svg>

@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.bak
+*.log
+*.tmp
+.cache/
+.local/
+.env*
+node_modules/
+dist/
+build/

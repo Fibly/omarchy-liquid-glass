@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "fibly.bar",
+  "name": "Glass Bar",
+  "version": "1.0.0",
+  "author": "Fibly",
+  "description": "Modular glass bar with a layout editor, drawer, calendar, tray and power controls.",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "GlassBar.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.bar"
+  }
+}

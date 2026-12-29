@@ -1,0 +1,48 @@
+/* Liquid Glass • GTK 3 menus. The contents own a single rim. */
+menu, .context-menu, popover.background {
+  background-color: rgba(25, 24, 34, .92);
+  background-image: linear-gradient(145deg, rgba(208, 224, 255, .11), transparent 46%, rgba(203, 182, 250, .095));
+  color: #f8f8fb;
+  border: 1px solid rgba(223, 232, 255, .36);
+  border-radius: 14px;
+  padding: 5px;
+  box-shadow: 0 7px 14px rgba(4, 6, 16, .24);
+}
+menu menuitem, .context-menu menuitem, popover.background modelbutton {
+  color: #f8f8fb;
+  background-color: transparent;
+  border: none;
+  min-height: 23px;
+  border-radius: 9px;
+  padding: 4px 10px;
+  text-shadow: none;
+  transition: background-color 95ms ease-out;
+}
+menu menuitem:hover, menu menuitem:focus, .context-menu menuitem:hover, popover.background modelbutton:hover {
+  color: white;
+  background-image: none;
+  background-color: rgba(207, 216, 255, .16);
+  box-shadow: inset 0 0 0 1px rgba(227, 237, 255, .19);
+}
+menu menuitem:disabled, menu menuitem:disabled label, popover.background modelbutton:disabled {
+  color: #a1a2b1;
+  background-color: transparent;
+  box-shadow: none;
+}
+menu menuitem accelerator, menu menuitem accel, menu menuitem .accelerator {
+  color: #bdc5dd;
+  padding-left: 15px;
+}
+menu separator, popover.background separator {
+  min-height: 1px;
+  background-color: rgba(214, 220, 247, .19);
+  margin: 5px 6px;
+}
+/* A detached menu's shadow window must not paint another rectangle. */
+window.popup, window.popup decoration, window.popup.background,
+window.csd.popup, window.csd.popup decoration, window.popup menu.background {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 14px;
+}

@@ -1,0 +1,8 @@
+{
+  "title":"Wallpapers", "themes":"Themes", "filter":"Type to filter", "apply":"Apply", "close":"Close", "current":"Current",
+  "preview":"Full screen", "next":"Next image", "previous":"Previous image",
+  "files":"Images", "choose":"Select",
+  "grid":"Grid view", "strip":"Filmstrip", "return":"Back to gallery",
+  "failed":"Preview unavailable", "wall":"Wallpaper %1", "load":"Loading preview…",
+  "video":"Video", "selected":"Selected"
+}

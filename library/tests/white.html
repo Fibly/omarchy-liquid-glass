@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fibly Liquid Glass | White backdrop test</title>
+<link rel="stylesheet" href="../web/tokens.css">
+<link rel="stylesheet" href="../web/glass.css">
+<style>
+  body { background: white; color: #16151f; padding: 24px; margin: 0; font: 14px system-ui, sans-serif; }
+  section { display: flex; gap: 24px; margin-block: 0 40px; align-items: center; flex-wrap: wrap; }
+  .fg-bar:not(.fg-workspaces) { justify-content: center; width: 166px; }
+  h1 { font-size: 18px; }
+  p { max-width: 56ch; line-height: 1.5; }
+</style>
+<body>
+<template>
+  <div class="fg-glass fg-bar">Mon 28 Dec 10:14 PM</div>
+  <div class="fg-glass fg-bar fg-workspaces" role="group" aria-label="Workspace">
+    <button type="button" aria-pressed="true" data-fg-occupied>1</button>
+    <button type="button" aria-pressed="false">2</button>
+    <button type="button" aria-pressed="false" data-fg-occupied>3</button>
+  </div>
+  <div class="fg-glass fg-bar">Observatory</div>
+</template>
+<section data-fg-strip aria-label="Dark wallpaper under white window"></section>
+<section data-fg-strip style="--fg-strip-lightness: 1" aria-label="Light wallpaper"></section>
+<section aria-label="Portable default"></section>
+<section data-fg-bright aria-label="Bright preset"></section>
+<h1>White backdrop test</h1>
+<p>Compare the same clock, workspaces and title over white. The first row simulates a dark wallpaper covered by a white window. The next three use a white wallpaper, the portable default and the bright preset.</p>
+<p>Measure each label at rest and on hover. Aim for at least 4.5 to 1. Switch workspaces with the buttons to check the active marker. The second workspace starts empty.</p>
+<script src="../web/glass.js"></script>
+<script>
+  for (const row of document.querySelectorAll("section")) {
+    row.append(document.querySelector("template").content.cloneNode(true));
+    const buttons = row.querySelectorAll("button");
+    for (const choice of buttons) choice.onclick = () => {
+      for (const other of buttons) other.setAttribute("aria-pressed", other === choice);
+    };
+  }
+  FiblyGlass.bind();
+</script>
+</body>
+</html>

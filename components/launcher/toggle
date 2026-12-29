@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -eu
+config=${BASH_SOURCE[0]%/*}
+if [[ $config == "${BASH_SOURCE[0]}" ]]; then config=.; fi
+display=${WAYLAND_DISPLAY:-default}
+runtime=${XDG_RUNTIME_DIR:?}
+socket="$runtime/fibly-palette-${display##*/}.sock"
+mode=${1:-toggle}
+[[ $mode == --warm || $mode == toggle ]] || exit 2
+
+# The normal path needs no Qt client process. Only retry on a missing
+# listener. A request already delivered to a busy process must run once.
+if [[ $config -ef $HOME/.config/quickshell/command-palette && -S $socket ]] && command -v socat >/dev/null; then
+    request=toggle
+    if [[ $mode == --warm ]]; then request=ping; fi
+    reply=$(LC_ALL=C socat -T .75 -t .7 - "UNIX-CONNECT:$socket" <<<"$request" 2>&1) || :
+    if [[ $reply == OK ]]; then exit 0; fi
+    if [[ $reply != *' E connect('* ]]; then exit 1; fi
+fi
+
+# Retain native IPC as a fallback during a hot reload or a cold start.
+ipc=(qs ipc -n -p "$config" call palette toggle)
+if [[ $mode == --warm ]]; then ipc=(qs ipc -n -p "$config" show); fi
+if "${ipc[@]}" >/dev/null 2>&1; then exit 0; fi
+exec 9>"$runtime/omarchy-command-palette.${display##*/}.lock"
+flock -w 1 9 || exit 1
+if "${ipc[@]}" >/dev/null 2>&1; then exit 0; fi
+if ! qs --path "$config" --daemonize 9>&-; then
+    notify-send 'Command palette' 'Could not start Quickshell.'
+    exit 1
+fi
+for ((i=0; i<40; i++)); do
+    if "${ipc[@]}" >/dev/null 2>&1; then exit 0; fi
+    sleep .05
+done
+notify-send 'Command palette' 'Could not start the launcher.'
+exit 1

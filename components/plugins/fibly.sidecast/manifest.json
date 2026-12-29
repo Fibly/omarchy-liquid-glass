@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "fibly.sidecast",
+  "name": "Sidecast",
+  "version": "1.0.0",
+  "author": "Fibly",
+  "description": "Mirror this screen to an AirPlay or Google Cast receiver from the bar.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "SidecastWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Sidecast",
+    "description": "Pick a receiver and mirror your screen from a small popout.",
+    "category": "Display",
+    "allowMultiple": false,
+    "defaultSection": "tray"
+  }
+}

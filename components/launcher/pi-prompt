@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+pi_bin=$(command -v pi) || pi_bin="$HOME/.local/share/mise/installs/pi/latest/pi/pi"
+if [[ ! -x $pi_bin ]]; then
+    printf 'Pi was not found. Press Enter to close.\n' >&2
+    read -r
+    exit 127
+fi
+# Keep Pi from treating an initial @ as an attachment argument.
+prompt=$1
+if [[ $prompt == @* ]]; then prompt=" $prompt"; fi
+exec "$pi_bin" -- "$prompt"

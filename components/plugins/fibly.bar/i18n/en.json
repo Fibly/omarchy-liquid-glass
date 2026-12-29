@@ -1,0 +1,16 @@
+{
+ "onBar":"On the bar","release":"Release to move to the drawer.","removeLabel":"Remove",
+ "drop":"Drop on a row, section, or the Drawer tab.",
+ "title":"Customize bar", "undo":"Undo", "done":"Done", "layout":"Layout", "drawer":"Drawer", "back":"Back",
+ "saved":"Removed", "available":"Available", "find":"Search widgets", "none":"No matching widgets",
+ "move":"Move %1", "add":"Add to %1", "moveTo":"Move to", "reorderUp":"Move up", "reorderDown":"Move down",
+ "remove":"Move to drawer", "restore":"Restore", "addWidget":"Add widget", "here":"Current", "reset":"Clear",
+ "empty":"All widgets are on the bar", "count":"%1 widgets", "added":"Added %1 to %2",
+ "removed":"Moved %1 to the drawer", "moved":"Moved %1 to %2", "undone":"Undid last change",
+ "moveHint":"Select a section to move the widget there.", "addHint":"Select a widget to add it to the section shown.",
+ "placeHint":"Select a widget to add it here.", "hint":"Drag a handle to reorder or select a widget to move it.", "warning":"The bar changed. Please try again.",
+ "left":"Left", "centerBegin":"Before center", "center":"Center", "centerEnd":"After center", "right":"Right",
+ "quick":"Controls", "tray":"Tray", "popouts":"Popouts", "sections":"Bar sections", "moveButton":"Move widget",
+ "hidden":"Hidden until active", "automatic":"Auto", "top":"Top", "bottom":"Bottom",
+ "noReadings":"No readings yet", "noOutput":"No output connected"
+}

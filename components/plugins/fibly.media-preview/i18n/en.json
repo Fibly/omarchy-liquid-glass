@@ -1,0 +1,10 @@
+{
+  "bar.preview": "Media preview",
+  "panel.untitled": "Untitled track",
+  "panel.position": "Playback position",
+  "panel.time": "%1:%2",
+  "controls.previous": "Previous track",
+  "controls.play": "Play",
+  "controls.pause": "Pause",
+  "controls.next": "Next track"
+}

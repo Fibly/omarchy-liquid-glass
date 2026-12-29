@@ -1,0 +1,47 @@
+# Set up Liquid Glass with a coding assistant
+
+Use this prompt in a local coding assistant that can read your Omarchy configuration and run shell commands. Edit the three choices at the top. The defaults keep your current colors, wallpaper and bar arrangement.
+
+```text
+Components = bar,controls,resources,workspaces,picker,transitions,launcher,optics
+Layout = keep
+Switch theme and wallpaper = no
+
+Install the selected parts of Fibly Liquid Glass for my current desktop user.
+
+1. Use a local checkout of https://github.com/Fibly/omarchy-liquid-glass. If I
+   already have a checkout, inspect its status and keep uncommitted work.
+   Read README.md, docs/INSTALL.md and scripts/install.py. Show me the revision.
+2. Read the actual Omarchy, Quickshell, Qt and Hyprland versions. Verify the
+   shell uses version 1 JSON and the Lua bootstrap. Check the chosen modules
+   with python3 scripts/install.py --list. Only add the pieces listed above.
+   If I chose a preset, use --preset in place of --components.
+3. Run the installer with --check --verbose and my layout in dry-run mode.
+   Summarize the planned file changes and bindings. Keep my other widgets,
+   GTK rules, launch commands and user preferences. Never run this installer
+   as root. Leave the system Omarchy tree, password settings and lock alone.
+4. If files conflict, show the specific paths and stop before replacing
+   them. Never use --replace automatically. If I selected an incompatible
+   combination or an optional app is missing, tell me which part needs work.
+5. Apply the reviewed selection with --apply. Leave the layout on keep
+   unless I explicitly selected glass. Switch using omarchy-theme-set
+   fibly-liquid-glass only if theme is selected AND the switch above is yes.
+   Otherwise keep my current theme and wallpaper. Do not opt into icons,
+   media or app integrations unless I selected them.
+6. Follow docs/INSTALL.md for activation. If the session is locked, skip
+   reloads and tell me what remains. Do not unlock, sign out, restart my
+   apps, change system privileges or clear notifications to test the UI.
+7. Verify --status, selected manifests, hyprctl configerrors and applicable
+   shell IPC targets. Check that Super+Space opens only one launcher when
+   installed. Check drawer restore, readable workspace digits and wallpaper
+   selection if applicable. Distinguish live checks from file-only checks.
+   If the installation fails, preserve my latest edits. Preview --rollback
+   against the transaction you just made before attempting any correction.
+8. Report installed parts, preserved choices, backup location, all test
+   results and any remaining activation steps. Include the exact commands
+   to remove one selected component or undo this installation.
+```
+
+For the reference desktop, use `Components = preset full`, `Layout = glass` and `Switch theme and wallpaper = yes`. The glass layout resets bar placement and drawer contents. For the launcher alone, use `Components = launcher` and leave the other choices unchanged.
+
+To build another application in the same style, use the separate [design prompt](DESIGN.md).

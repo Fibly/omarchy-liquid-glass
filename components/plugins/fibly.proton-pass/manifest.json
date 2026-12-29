@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "fibly.proton-pass",
+  "name": "Proton Pass",
+  "version": "1.0.0",
+  "author": "Fibly",
+  "description": "Open the installed Proton Pass app or web app.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Proton Pass",
+    "description": "Open the installed Proton Pass app or web app.",
+    "category": "Utilities",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

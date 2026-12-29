@@ -1,0 +1,8 @@
+{
+  "busy": "Changing Tailscale connection…",
+  "disconnect": "Disconnect Tailscale",
+  "connect": "Connect Tailscale",
+  "needsLogin": "Tailscale needs login. Run tailscale up in a terminal.",
+  "unavailable": "Tailscale is not ready",
+  "toggleFailed": "Could not change the connection. Check tailscale status in a terminal."
+}

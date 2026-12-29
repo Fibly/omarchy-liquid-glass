@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "fibly.palette",
+  "name": "Wallpaper colors",
+  "version": "1.0.0",
+  "author": "Fibly",
+  "description": "Shares the wallpaper colors between individual components when the Glass Bar is absent.",
+  "kinds": ["service"],
+  "entryPoints": {"service": "Palette.qml"}
+}
