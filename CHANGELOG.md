@@ -13,6 +13,7 @@
 
 - Added a shared wallpaper lens for Qt Quick and WebGL 2, TypeScript declarations, a component catalog, a layout guide and an interactive material comparison.
 - Added a live layout inspector, mirrored action layouts and a searchable CSS and Qt Quick token index. Fixed the snippet copy command. The published starter panel now uses `fg-stack` to align the switch, meter and action.
+- Corrected the inspector’s final slider step on fractionally sized displays. A 272.8 px area now offers 272 whole pixels and restores the preferred width when the window grows.
 - Kept a single rim after reloading a cached wallpaper shader. Strengthened focus indicators on light artwork, checked buttons and invalid fields.
 - Reduced the additional ink in nested fields. Kept selected navigation markers visible during keyboard focus, including right-to-left navigation. Removed the remaining switch-track animation in reduced-motion mode.
 - Added pixel checks for the packaged lens, native fallback and restoration. Browser checks now exercise the published layout recipe, real WebGL pixels and the CSS fallback.

@@ -1919,8 +1919,11 @@ function bindLayout() {
   const grouping=$("#layout-panel"), actions=$("#layout-actions"), space=$("#spacing");
   let preferredWidth=Number(sizing.value);
   function showLayout() {
-    if (!space.open || !stage.clientWidth) return;
-    const max=Math.min(440,stage.clientWidth);
+    if (!space.open) return;
+    // clientWidth rounds up at fractional display scales. An integer step
+    // must still fit inside the actual stage or CSS will shrink the preview.
+    const max=Math.min(440,Math.floor(stage.getBoundingClientRect().width));
+    if (!max) return;
     sizing.min=Math.min(260,max);
     sizing.max=max;
     sizing.value=Math.min(preferredWidth,max);

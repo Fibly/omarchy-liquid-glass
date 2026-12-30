@@ -1,5 +1,10 @@
 // Run against the actual app and single-file reference, including their CSS.
 const qtExamples=[];
+let measurements=0;
+function panelWidths(samples, max=440) {
+  if (!sweep) return samples;
+  return Array.from({length:max-260+1}, (_,i)=>260+i);
+}
 async function verify(page, width) {
   const frame = document.createElement("iframe");
   frame.width=width;
@@ -51,7 +56,7 @@ async function verify(page, width) {
     doc.body.append(sample);
     const card=sample.querySelector("section"), row=sample.querySelector("a");
     const [a,b]=sample.querySelectorAll("button");
-    for (const n of [320,390,391,398]) {
+    for (const n of panelWidths([320,390,391,398])) {
       sample.style.width=n+"px";
       const panel=card.getBoundingClientRect(), left=a.getBoundingClientRect(), right=b.getBoundingClientRect();
       check(panel.width===Math.min(n-32,366) && left.left-panel.left===18 && panel.right-right.right===18,
@@ -83,7 +88,7 @@ async function verify(page, width) {
     const view=sample.firstElementChild;
     const [title,control,meter,apply]=[...view.children];
     const rect=e=>e.getBoundingClientRect();
-    for(const n of [260,320,366,390]){
+    for(const n of panelWidths([260,320,366,390])){
       sample.style.width=n+"px";
       const panel=rect(view);
       check(panel.width===Math.min(n,366) && rect(title).top-panel.top===18 &&
@@ -104,8 +109,18 @@ async function verify(page, width) {
     inspector.open=true;
     inspector.dispatchEvent(new win.Event("toggle"));
     const bounds=e=>e.getBoundingClientRect();
-    for (const n of [260,320,390,391,398,440]) {
-      if (n>size.clientWidth) continue;
+    // Force a fractional stage even at 1×. The slider uses whole pixels
+    // and should preserve the requested width while the stage is narrow.
+    size.style.width="269.75px";
+    inspector.dispatchEvent(new win.Event("toggle"));
+    check(range.max==="269" && range.value==="269" && one("#measure-panel").textContent==="237 px" &&
+          one("#measure-actions").textContent==="94.5 + 94.5 px","fractional stage limit");
+    size.style.removeProperty("width");
+    inspector.dispatchEvent(new win.Event("toggle"));
+    const limit=Math.min(440,Math.floor(bounds(size).width));
+    check(+range.max===limit && +range.value===Math.min(limit,390),"restore preferred width");
+    for (const n of panelWidths(new Set([260,320,390,391,398,440,limit]),limit)) {
+      if (n>limit) continue;
       input(range,String(n));
       for (const rtl of [false,true]) {
         const toggle=one("#layout-rtl");
@@ -114,17 +129,27 @@ async function verify(page, width) {
         const [a,b]=all("#layout-actions button").map(bounds);
         const track=bounds(one("#layout-dim"));
         const label=bounds(one("#layout-title"));
+        const meter=bounds(one("#layout-panel progress"));
         check(Math.abs(card.width-Math.min(n-32,366))<.05 && Math.abs(label.left-card.left-18)<.05 &&
-          Math.abs(group.left-label.left)<.05 && Math.abs(card.right-group.right-18)<.05,
+          Math.abs(group.left-label.left)<.05 && Math.abs(card.right-group.right-18)<.05 &&
+          Math.abs(meter.left-label.left)<.05 && Math.abs(meter.right-label.right)<.05,
           "panel columns at "+n);
         check(Math.abs(rtl?track.left-label.left:track.right-label.right)<.05 &&
               Math.abs((rtl?a.left-b.right:b.left-a.right)-12)<.05,"mirrored layout at "+n);
         check(one("#measure-panel").textContent===Math.min(n-32,366)+" px" &&
+              one("#measure-content").textContent===Math.min(n-68,330)+" px" &&
               one("#measure-insets").textContent==="18 + 18 px" &&
               one("#measure-gap").textContent==="12 px" &&
               one("#layout-value").textContent===n+" px", "measurement values at "+n);
         const cell=(Math.min(n-32,366)-36-12)/2;
-        check(one("#measure-actions").textContent===cell+" + "+cell+" px","odd-width measurement");
+        check(Math.abs(a.width-cell)<.05 && Math.abs(b.width-cell)<.05 &&
+              Math.abs(a.top-b.top)<.05 && Math.abs(a.bottom-b.bottom)<.05 &&
+              one("#measure-actions").textContent===cell+" + "+cell+" px","action alignment at "+n);
+        const stage=bounds(size);
+        check(Math.abs((card.left+card.right-stage.left-stage.right)/2)<.51,"off-center panel at "+n);
+        for (const el of all("#layout-panel, #layout-panel button, #layout-panel label, #layout-title, #layout-actions"))
+          check(el.scrollWidth<=el.clientWidth+1,"panel overflow in "+el.tagName+" at "+n);
+        measurements++;
         fits();
       }
     }
@@ -323,7 +348,7 @@ async function verify(page, width) {
 }
 (async()=>{
   try {
-    for (const width of [320,390,768,1440]) {
+    for (const width of viewports) {
       await verify(0,width);
       await verify(1,width);
     }
@@ -331,7 +356,8 @@ async function verify(page, width) {
     result.id="copied-qml";
     result.textContent=JSON.stringify(qtExamples);
     document.body.append(result);
-    document.title="PASS Focus, guide grid, "+(webgl?"WebGL lens":"tinted fallback")+" and reference at 320, 390, 768 and 1440 px";
+    document.title="PASS Focus, guide grid, "+(webgl?"WebGL lens":"tinted fallback")+
+      " and reference at "+viewports.length+" viewport widths, "+measurements+" inspector layouts";
   } catch (err) {
     document.title="FAIL "+err.message;
   }

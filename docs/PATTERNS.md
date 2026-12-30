@@ -32,7 +32,7 @@ Start with the 366 px resource panel (`size.resourcePanel`). Leave at least 16 p
 | 391 | 359 | 323 | 155 + 156 |
 | 398 and wider | 366 | 330 | 159 + 159 |
 
-The inspector reports CSS layout pixels before screen rounding. At 391 px it reports two 155.5 px columns. A toolkit using whole logical pixels needs the 155 and 156 px pair above. If the viewport is narrow, the slider stops at the actual space available.
+The inspector reports CSS layout pixels before screen rounding. At 391 px it reports two 155.5 px columns. A toolkit using whole logical pixels needs the 155 and 156 px pair above. The slider stops at the largest whole number of pixels that fits, up to 440 px. With 272.8 px available, the last step is 272 px. The preview stays centered and restores your chosen width when space returns.
 
 At full size the content runs from **18 to 348 px** in panel coordinates. Align the heading, meter tracks, field boxes and action group to these two edges. Leave 16 px between groups, 12 px between related controls and 8 px between a field and its helper text. Count each gap once. Clear default heading and paragraph margins when a parent owns the spacing.
 
