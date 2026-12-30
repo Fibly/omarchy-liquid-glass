@@ -2,7 +2,7 @@
 
 A modular desktop theme by Fibly. Keep the parts you like, from a single wallpaper picker to a top bar with editable popouts. The glass takes its tint from large areas of the wallpaper and uses vivid details for the active workspace, meters and focus rings.
 
-[Install](docs/INSTALL.md) · [Customize the bar](docs/BAR.md) · [Style guide](docs/STYLE.md) · [Setup prompt](prompts/SETUP.md) · [Design prompt](prompts/DESIGN.md)
+[Install](docs/INSTALL.md) · [Customize the bar](docs/BAR.md) · [Style guide](docs/STYLE.md) · [Component API](docs/COMPONENTS.md) · [Setup prompt](prompts/SETUP.md) · [Design prompt](prompts/DESIGN.md)
 
 ![Liquid Glass on Denali at first light, with the calendar open and a reminder counting down](preview.png)
 
@@ -28,7 +28,7 @@ Enter names, numbers or a preset. Review the plan and run the printed command to
 | A faster way to open sites and apps | `launcher` | Super+Space launcher with normal application icons |
 | The desktop shown above | `+full` | All four, plus the Omarchy menu, notifications, status overlays, GTK menus and Hyprland optics |
 | File browsing and dialogs | `files` | A local build of Folio with the desktop palette, previews and file chooser |
-| Clock and date above the lock field | `lock` | A visual extension assembled from your installed Omarchy lock |
+| Clock, date and a refracting lock field | `lock` | A visual extension assembled from your installed Omarchy lock |
 
 **To match the screenshot**, use the commands below instead of the chooser. `--layout glass` replaces the positions and drawer contents. Omit it to keep your arrangement. The final command selects the theme and changes the wallpaper.
 
@@ -67,7 +67,7 @@ Files carries the wallpaper color from the bar into the selected folder, sidebar
 
 ![Folio's grid view with the Pictures sidebar entry and Expeditions folder selected](docs/images/files.webp)
 
-The clock follows Omarchy's language and time format. A soft tint keeps the date and reader status legible over bright wallpaper. The field, fingerprint indicator and feedback come from Omarchy. [Install the optional clock and learn when to refresh it](docs/INSTALL.md#lock-screen).
+The clock follows Omarchy's language and time format. The field bends the wallpaper around its rim while the prompt, caret and reader icon stay sharp. The extension uses the native Omarchy input and authentication service. [Install or refresh the optional lock extension](docs/INSTALL.md#lock-screen) from an unlocked session.
 
 ![Lock screen preview with date, clock and the native password field over Denali](docs/images/lock.webp)
 
@@ -75,14 +75,17 @@ The clock follows Omarchy's language and time format. A soft tint keeps the date
 
 ## Build another app in this style
 
-Open [examples/index.html](examples/index.html) from the downloaded checkout. It runs offline with three backgrounds, keyboard navigation, a sample launcher and live controls for reduced motion and opaque panels. The scene is interactive sample data.
+Open [examples/index.html](examples/index.html) from the downloaded checkout. It runs offline with three backgrounds, keyboard navigation, a sample launcher and live controls for reduced motion and opaque panels. Expand **Inspect panel spacing** under Components to resize and mirror a settings panel. Search Design tokens by source name, CSS variable or Qt property. The preview uses sample data.
 
 [![Interactive component reference showing the Iris palette and sample launcher](docs/images/reference.webp)](docs/STYLE.md)
 
+- Compare the [wallpaper lens and fallback](docs/MATERIAL.md), measure [spacing and alignment](docs/PATTERNS.md) and check [control states and APIs](docs/COMPONENTS.md).
 - Start with the [style guide](docs/STYLE.md) or hand a coding assistant the [design prompt](prompts/DESIGN.md).
 - Copy the [web package](library/web/) or [Qt Quick module](library/qml/). Both use [the same design tokens](library/tokens.json). Neither requires Omarchy.
 - On an Omarchy desktop, add the optional [Qt color reader](library/qt/glasspalette.h) to follow the same wallpaper colors as the bar. One panel binding shares the palette without decoding the image again.
 - Try the matching [browser](library/examples/focus.html) and [Qt Quick](library/examples/Focus.qml) focus timers. Use `python3 library/build.py --check` to verify generated assets.
+
+See [what changed in 1.1](CHANGELOG.md) for upgrade notes. The web package includes TypeScript declarations. Its optional lens renderer uses the same shader math as Qt Quick.
 
 ## Compatibility and credit
 

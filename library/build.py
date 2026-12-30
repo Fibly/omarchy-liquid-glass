@@ -50,11 +50,57 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 
+def check_optics(tokens):
+    """Keep the dimensions in the exported reference equal to the shipped renderers."""
+    shader = read("qml/GlassLens.frag")
+    face = read("qml/GlassLens.qml")
+    web = read("src/lens.js")
+    sizes = tokens["size"]
+
+    def expect(source, pattern, name, expected):
+        values = re.findall(pattern + r"\s*([\d.]+)", source)
+        if len(values) != 1 or float(values[0]) != expected:
+            raise ValueError(f"Check {name} against the lens sources. Expected {expected}.")
+
+    for name in ("lensCrop", "lensBand", "lensBend", "lensSplit", "lensEdge"):
+        expect(shader, rf"const float {name}\s*=", "size." + name, sizes[name])
+    expect(face, r"property real lensCrop:", "size.lensCrop", sizes["lensCrop"])
+    expect(web, r"const lensCrop\s*=", "size.lensCrop", sizes["lensCrop"])
+    expect(face, r"property real radius:", "radius.lens", tokens["radius"]["lens"])
+
+
+def browser_lens():
+    """The two renderers share the complete optical calculation."""
+    shader = read("qml/GlassLens.frag")
+    marker = "layout(binding=1) uniform sampler2D source;"
+    if shader.count(marker) != 1:
+        raise ValueError("Check the wallpaper sampler in GlassLens.frag")
+    fragment = """#version 300 es
+precision highp float;
+in vec2 qt_TexCoord0;
+out vec4 fragColor;
+const float qt_Opacity = 1.;
+uniform sampler2D source;
+uniform vec2 extent;
+uniform float curve;
+uniform float alert;
+uniform vec4 highlight;
+""" + shader.split(marker)[1]
+    source = read("src/lens.js")
+    placeholder = '"/*@FRAGMENT*/"'
+    if source.count(placeholder) != 1:
+        raise ValueError("Expected one shader insertion point in src/lens.js")
+    return source.replace(placeholder, json.dumps(fragment))
+
+
 def compile_assets():
     data = json.loads(read("tokens.json"))
+    check_optics(data["tokens"])
     css, qml = exports(data)
     yield ROOT / "web/tokens.css", css
     yield ROOT / "qml/Tokens.qml", qml
+    lens = browser_lens()
+    yield ROOT / "web/lens.js", lens
     page = read("reference/template.html")
     for entry, content in {
         "TOKENS_CSS": css,
@@ -62,6 +108,7 @@ def compile_assets():
         "SITE_CSS": read("reference/style.css"),
         "TOKENS": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"),
         "KIT_JS": read("web/glass.js"),
+        "LENS_JS": lens,
         "ART": read("reference/art.js"),
         "SITE_JS": read("reference/demo.js")
     }.items():

@@ -29,6 +29,21 @@
   border-radius: inherit;
 }
 .fg-panel { padding: var(--fg-space-panel); }
+/* A content column. Its host owns the outer inset, so grouping adds no rim. */
+.fg-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fg-space-lg);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.fg-stack > :is(h2, h3, p) { margin: 0; }
+.fg-stack > :is(h2, h3) {
+  font-size: var(--fg-type-panel-title);
+  line-height: 1.32;
+  font-weight: var(--fg-weight-strong);
+}
+.fg-stack > p { color: var(--fg-color-muted); }
 .fg-bar {
   --fg-curve: var(--fg-radius-pill);
   min-block-size: var(--fg-size-bar);
@@ -158,6 +173,7 @@
 :where([data-fg-bright]) .fg-glass, .fg-glass[data-fg-bright] { --fg-density: var(--fg-alpha-bright); }
 .fg-glass ::selection { color: var(--fg-color-on-accent); background: var(--fg-color-accent); }
 .fg-row, .fg-button, .fg-field {
+  --fg-selection-shadow: inset 0 0 transparent;
   min-height: var(--fg-size-control);
   padding: calc(var(--fg-space-sm) - var(--fg-space-xxs)) var(--fg-space-md);
   border: 1px solid #eff5ff36;
@@ -200,20 +216,32 @@
   min-inline-size: 0;
   max-inline-size: 45%;
 }
-.fg-field { inline-size: 100%; background-color: #0b0b175c; border-color: #eff5ff80; }
+.fg-field {
+  inline-size: 100%;
+  padding-inline: calc(var(--fg-space-md) - 1px);
+  background-color: #120f193b;
+  background-color: color-mix(in srgb, var(--fg-color-deep) calc(var(--fg-alpha-field) * 100%), transparent);
+  border-color: #eff5ff80;
+}
 .fg-field::placeholder { color: var(--fg-color-muted); opacity: 1; }
 .fg-field[aria-invalid="true"] { border-color: var(--fg-color-danger); }
-:where(.fg-row, .fg-button, .fg-field):hover:enabled,
+:where(.fg-row, .fg-button):hover:enabled,
 a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5edff57; }
-:is(.fg-button, .fg-row):is([aria-pressed="true"], [aria-selected="true"], [aria-current="true"]) {
+.fg-field:hover:enabled:not([aria-invalid="true"]) { border-color: #eff5ffb8; }
+:is(.fg-button, .fg-row):dir(rtl) { --fg-marker-offset: -3px; }
+:is(.fg-button, .fg-row):is([aria-pressed="true"], [aria-selected="true"],
+    :where([aria-current]:not([aria-current="false"], [aria-current=""]))) {
   background-color: #ded7ff29;
   border-color: #ded7ff7d;
-  box-shadow: inset 3px 0 var(--fg-color-accent);
+  --fg-selection-shadow: inset var(--fg-marker-offset, 3px) 0 var(--fg-marker-color, var(--fg-color-accent));
+  box-shadow: var(--fg-selection-shadow);
 }
-:is(.fg-button, .fg-row):dir(rtl):is([aria-pressed="true"], [aria-selected="true"], [aria-current="true"]) {
-  box-shadow: inset -3px 0 var(--fg-color-accent);
+.fg-button.fg-primary {
+  --fg-marker-color: var(--fg-color-on-accent);
+  background-color: var(--fg-color-accent);
+  color: var(--fg-color-on-accent);
+  border-color: #fff8;
 }
-.fg-button.fg-primary { background-color: var(--fg-color-accent); color: var(--fg-color-on-accent); border-color: #fff8; }
 .fg-button.fg-primary:hover:enabled, a.fg-button.fg-primary:hover {
   background-color: color-mix(in srgb, var(--fg-color-accent), white 20%);
 }
@@ -225,7 +253,7 @@ a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5
 .fg-switch > input:focus-visible {
   outline: 2px solid var(--fg-color-focus);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--fg-color-deep);
+  box-shadow: var(--fg-selection-shadow, inset 0 0 transparent), 0 0 0 3px var(--fg-color-deep);
 }
 :is(.fg-button, .fg-field, .fg-row):disabled, .fg-switch:has(:disabled) {
   opacity: var(--fg-alpha-disabled);
@@ -330,7 +358,7 @@ a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5
   .fg-button, .fg-field { border-color: currentColor; }
   .fg-meter small, .fg-field::placeholder { color: var(--fg-color-text); }
 }
-:where([data-fg-still]) :is(.fg-row, .fg-button, .fg-field, .fg-switch input),
+:where([data-fg-still]) :is(.fg-row, .fg-button, .fg-field, .fg-switch input[type="checkbox"]),
 :where([data-fg-still]) .fg-switch input::before { transition: none; }
 :where([data-fg-still]) .fg-glass::before, .fg-glass[data-fg-still]::before { display: none; }
 :where([data-fg-still]) .fg-glass::after, .fg-glass[data-fg-still]::after { --fg-x: 22%; }
@@ -340,7 +368,7 @@ a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5
   .fg-lifetime > rect { animation: none; }
   .fg-glass::before { display: none; }
   .fg-glass::after { --fg-x: 22%; }
-  :is(.fg-row, .fg-button, .fg-field, .fg-switch input),
+  :is(.fg-row, .fg-button, .fg-field, .fg-switch input[type="checkbox"]),
   .fg-switch input::before { transition: none; }
   :is(.fg-button, .fg-row):active:not(:disabled) { transform: none; }
   .fg-meter progress::-webkit-progress-value { transition: none; }
@@ -352,7 +380,74 @@ a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5
   .fg-button, .fg-field { border-color: ButtonText; }
   .fg-switch > input[type="checkbox"], .fg-meter progress { appearance: auto; }
   .fg-workspaces > button[aria-pressed="true"]::after { background: Highlight; forced-color-adjust: none; }
-  :is(.fg-button, .fg-row):is([aria-current="true"], [aria-pressed="true"], [aria-selected="true"]) {
-    outline: 2px solid Highlight;
+  :is(.fg-button, .fg-row):is([aria-current]:not([aria-current="false"], [aria-current=""]), [aria-pressed="true"], [aria-selected="true"]) {
+    border-color: Highlight;
+    text-decoration: underline;
   }
+}
+
+/* Standalone wallpaper lens. The image and the foreground are siblings.
+   Fallback paint is replaced only after the canvas has a valid frame. */
+.fg-lens {
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  min-block-size: var(--fg-size-touch);
+  padding: var(--fg-space-sm) var(--fg-space-panel);
+  border: 0;
+  border-radius: var(--fg-radius-lens);
+  color: var(--fg-color-text);
+  font: var(--fg-weight-medium) var(--fg-type-body)/1.4 var(--fg-font-sans), system-ui, sans-serif;
+  --fg-lens-density: var(--fg-alpha-lock-fallback);
+  background: #101321a8;
+  background: linear-gradient(167deg,#eff5ff15,transparent 37%,#cfbaff0c),
+    color-mix(in srgb,#101321 calc(var(--fg-lens-density) * 100%),transparent);
+  box-shadow: inset 0 0 0 1px #eff5ff80, inset 1px 2px 3px #e6f4ff40, inset -1px -2px 3px #f0daff26;
+}
+.fg-lens[data-fg-tinted] { --fg-lens-density: var(--fg-alpha-field); }
+.fg-lens[data-fg-alert] { color: #ffe1e9; }
+.fg-lens:where([data-fg-alert]) { box-shadow: inset 0 0 0 1.5px #ffbace; }
+.fg-lens > canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.fg-lens:where(:has(> canvas[data-fg-painted])) { background: none; box-shadow: none; }
+.fg-lens > canvas[data-fg-painted] { visibility: visible; }
+button.fg-lens:enabled { cursor: pointer; }
+button.fg-lens:hover:enabled:not([data-fg-alert]) { color: white; }
+.fg-lens:is(:focus-visible, :has(:focus-visible)) {
+  outline: 2px solid var(--fg-color-focus);
+  outline-offset: 3px;
+}
+.fg-lens:is(:focus-visible, :has(:focus-visible))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px var(--fg-color-deep);
+}
+.fg-lens:disabled { opacity: var(--fg-alpha-disabled); }
+[data-fg-solid] .fg-lens, .fg-lens[data-fg-solid] {
+  background: var(--fg-color-base);
+  box-shadow: inset 0 0 0 1px var(--fg-color-rim);
+}
+:is([data-fg-solid] .fg-lens, .fg-lens[data-fg-solid]) > canvas { visibility: hidden; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .fg-lens, .fg-lens:has(> canvas) {
+    background: var(--fg-color-base);
+    box-shadow: inset 0 0 0 1px var(--fg-color-text);
+  }
+  .fg-lens > canvas[data-fg-painted] { visibility: hidden; }
+}
+@media (forced-colors: active) {
+  .fg-lens { border: 1px solid ButtonText; }
+  .fg-lens:is(:focus-visible, :has(:focus-visible)) { outline-color: Highlight; }
 }

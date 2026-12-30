@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild or verify the two Qt Quick shader packages with Qt Shader Tools."""
+"""Rebuild or verify Qt Quick shader packages with Qt Shader Tools."""
 import argparse
 import os
 from pathlib import Path
@@ -9,7 +9,9 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SHADERS = ("fibly.background/Liquid.frag", "fibly.image-picker/Round.frag")
+SHADERS = ("components/plugins/fibly.background/Liquid.frag",
+           "components/plugins/fibly.image-picker/Round.frag",
+           "library/qml/GlassLens.frag")
 
 
 def main():
@@ -23,7 +25,7 @@ def main():
     with tempfile.TemporaryDirectory() as out:
         builds = {}
         for name in SHADERS:
-            source = ROOT / "components/plugins" / name
+            source = ROOT / name
             target = source.with_suffix(".frag.qsb")
             build = Path(out) / target.name
             subprocess.run([qsb, "--glsl", "100 es,120,150", "-o", build, source], check=True)

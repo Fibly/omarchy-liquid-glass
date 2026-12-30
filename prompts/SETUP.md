@@ -25,6 +25,8 @@ Install the selected parts of Fibly Liquid Glass for my current desktop user.
    before the local build. Keep my default file manager and data. If I chose
    lock, use only the installer on an unlocked desktop. Keep Omarchy's native
    service, view and fingerprint helper byte-identical to the installed files.
+   Confirm the lock preview includes the wallpaper lens and its compiled
+   shader. A theme-only selection provides field colors without the lens.
 4. If files conflict, show the specific paths and stop before replacing
    them. Never use --replace automatically. If I selected an incompatible
    combination or an optional app is missing, tell me which part needs work.
@@ -41,7 +43,9 @@ Install the selected parts of Fibly Liquid Glass for my current desktop user.
    installed. Check drawer restore, readable workspace digits and wallpaper
    selection if applicable. For files, check the launcher path, per-user
    build and chooser activation. For lock, verify the reported state and
-   preview on an unlocked desktop. Never initiate a real lock or test login.
+   preview on an unlocked desktop. Confirm the image bends near the rim and
+   text stays sharp. Check the native fallback if the renderer is unavailable.
+   Keep reduced-transparency preferences. Never initiate a real lock or test login.
    Distinguish live checks from file-only checks.
    If the installation fails, preserve my latest edits. Preview --rollback
    against the transaction you just made before attempting any correction.

@@ -1,9 +1,10 @@
 {
   "name": "omarchy-liquid-glass",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fibly Liquid Glass components, tokens and wallpaper accents for the web",
   "author": "Fibly",
   "license": "MIT",
   "main": "glass.js",
-  "files": ["glass.js", "glass.css", "tokens.css", "LICENSE"]
+  "types": "glass.d.ts",
+  "files": ["glass.js", "lens.js", "glass.d.ts", "lens.d.ts", "glass.css", "tokens.css", "LICENSE"]
 }

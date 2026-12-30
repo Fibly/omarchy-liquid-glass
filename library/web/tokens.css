@@ -51,6 +51,7 @@
   --fg-radius-panel: 16px;
   --fg-radius-toast: 19px;
   --fg-radius-compact: 23px;
+  --fg-radius-lens: 25px;
   --fg-radius-launcher: 30px;
   --fg-radius-pill: 999px;
   --fg-size-icon: 16px;
@@ -76,6 +77,13 @@
   --fg-size-bevel: 2.75px;
   --fg-size-launcher-edge: 1.35px;
   --fg-size-blur: 22px;
+  --fg-size-lens-edge: 1.24px;
+  --fg-size-lens-crop: 40px;
+  --fg-size-lens-band: 15px;
+  --fg-size-lens-bend: 14px;
+  --fg-size-lens-split: 0.78px;
+  --fg-size-lock-width: 381px;
+  --fg-size-lock-height: 67px;
   --fg-alpha-bar: 0.61;
   --fg-alpha-bar-boost: 0.06;
   --fg-alpha-panel: 0.58;
@@ -102,6 +110,8 @@
   --fg-alpha-portable: 0.72;
   --fg-alpha-bright: 0.88;
   --fg-alpha-glint: 0.215;
+  --fg-alpha-field: 0.23;
+  --fg-alpha-lock-fallback: 0.66;
   --fg-optics-blur-size: 6;
   --fg-optics-passes: 2;
   --fg-optics-brightness: 0.88;

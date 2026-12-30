@@ -127,7 +127,10 @@ def compile_files(work, source=None, tests=False):
     if tests:
         profile = work / "test-home"
         profile.mkdir(mode=0o700)
-        env = {"HOME": str(profile), "USER": os.environ.get("USER", "desktop"), "LANG": "C.UTF-8",
+        # Keep file operations on the same filesystem as the selected
+        # build scratch directory, including when /tmp is a ramdisk.
+        env = {"HOME": str(profile), "TMPDIR": tempfile.gettempdir(),
+               "USER": os.environ.get("USER", "desktop"), "LANG": "C.UTF-8",
                "PATH": "/usr/bin:/bin", "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software",
                "XDG_RUNTIME_DIR": str(profile), "GSETTINGS_BACKEND": "memory", "GIO_USE_VFS": "local",
                "DBUS_SYSTEM_BUS_ADDRESS": f"unix:path={profile}/no-system-bus"}

@@ -115,17 +115,17 @@ accent = "#cbb6fa"
 border-width = 2
 
 [lock]
-background = "#191822"
-background-alpha = 0.80
+background = "#101321"
+background-alpha = 0.66
 text = "#f8f8fb"
 placeholder = "#eef2fc"
-text-error = "#ffc5ce"
+text-error = "#ffe1e9"
 border = "hyprland.active-border"
 border-active = "rgba(f1fbfff2) rgba(bad6ff96) rgba(c3b4ec54) rgba(d9ccff84) rgba(e6f7dbe5) 35deg"
 border-error = "rgba(fff1f4f2) rgba(ffbdcacc) rgba(f990a9ed) 35deg"
 border-alpha = 0.96
-selection = "#cbb6fa"
-selection-alpha = 0.45
+selection = "#6f55b0"
+selection-alpha = 0.76
 border-width = 2
 
 [image-picker]

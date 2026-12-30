@@ -76,7 +76,7 @@ Use `--components` with one name or a comma-separated list. The first 13 compone
 | `proton-pass` | Proton Pass shortcut | Opens an installed desktop or web app through `gio` or `gtk-launch` |
 | `sidecast` | Screen sharing widget | Requires an existing Sidecast installation with CastMirror and DoubleTake, plus `avahi-browse` |
 | `icons` | Optional icon set and folder icons | Built locally from Omarchy's Papercraft set with Node.js. Activate separately |
-| `lock` | Localized clock and date above the original password field | Uses a local copy of the installed Omarchy lock. Refresh after OS updates |
+| `lock` | Localized clock, date and a wallpaper lens behind the native field | Uses a local copy of the installed Omarchy lock. Refresh after OS updates |
 | `files` | Folio browser, preview windows, menus and file chooser | Builds the matching upstream source locally. Requires Folio 0.8.7 |
 
 Optional integrations use applications already on your system. This repository includes the widgets, with no account profiles or third-party application binaries. Some components install a shared color reader even when the launcher or bar is absent. It disappears when its last consumer is removed.
@@ -102,7 +102,7 @@ Open Files again. The command above should resolve to the launcher in `~/.local/
 
 ### Lock screen
 
-The `theme` component includes colors for Omarchy's standard field. Select `lock` for the clock, date, wallpaper treatment and a field color override that also works with your current theme. Use the installer from an **unlocked Omarchy desktop**. Do not install the source folder as a standalone plugin.
+The `theme` component supplies fallback colors for Omarchy's standard field. Select `lock` for the clock, date and [wallpaper lens](MATERIAL.md). The extension also works with your current theme. The lens samples the image behind the field. It keeps the native password dots, reader glyph and feedback above the glass. Use the installer from an **unlocked Omarchy desktop**. Do not install the source folder as a standalone plugin.
 
 ```sh
 python3 scripts/install.py --components lock --check --verbose
@@ -114,7 +114,11 @@ omarchy-shell lock preview
 
 The last command opens Omarchy's non-locking preview. Click to dismiss it. A preview checks appearance. It cannot verify a password or fingerprint reader.
 
-The installer copies your installed Omarchy service, view and fingerprint helper byte for byte into a versioned local plugin. The clock loads separately and accepts no input. Omarchy runs this local copy in place of `omarchy.lock` with the same authentication capability. The installer leaves the system plugin, PAM configuration, password settings and idle timer untouched. It stops if the built-in service is already disabled, a user `[lock]` table would conflict or the active lock state cannot be verified.
+The installer copies your installed Omarchy service, view and fingerprint helper byte for byte into a versioned local plugin. The clock and lens load separately and accept no input. The installer includes the same `GlassLens.qml` and compiled shader as the Qt library. Missing assets stop the installation before changes are written. Omarchy runs this local copy in place of `omarchy.lock` with the same authentication capability. The installer leaves the system plugin, PAM configuration, password settings and idle timer untouched. It stops if the built-in service is already disabled, a user `[lock]` table would conflict or the active lock state cannot be verified.
+
+**Upgrade from the first clock preview.** Run `python3 scripts/install.py --status` from the new checkout. From an unlocked session, run the lock preview plan and apply commands above. A field-only color change cannot install the renderer. The installer updates its bounded color override and replaces the versioned plugin. It preserves unrelated shell settings and leaves Files alone. Start a new session for a refreshed service already in memory.
+
+**Check the result.** In the non-locking preview, a pattern behind the field should remain visible and bend at the edges. For a uniform image, look for the single pearl rim. Software rendering keeps the native border and a light extra tint on the darkened image. An absent image keeps a higher-density fallback. A fully opaque host lock background suppresses the lens. See the [material comparison](../examples/index.html#material) for the different states.
 
 **After Omarchy updates**, run `python3 scripts/install.py --status` and repeat the lock install while unlocked to refresh the local copy. Omarchy keeps a loaded service in memory. Start a new session to pick up a refreshed copy. If the host interface has changed, return to the system service using `python3 scripts/install.py --remove lock --apply` from an unlocked desktop. Check `omarchy-shell lock status` again. Removing the extension keeps the active theme's standard field colors.
 

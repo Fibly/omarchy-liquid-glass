@@ -52,7 +52,7 @@ DESCRIPTIONS = {
     "icons": "Optional app and folder icon sets, built locally with Node",
     "proton-pass": "Shortcut for an existing Proton Pass installation",
     "sidecast": "Screen sharing widget for existing Sidecast installations",
-    "lock": "Glass clock, date and field using a local clone of Omarchy's lock",
+    "lock": "Clock, date and refracting wallpaper lens on a local copy of Omarchy's lock",
     "files": "Folio browser, previews and dialogs (builds pinned source locally)",
 }
 PRESETS = {
@@ -150,8 +150,19 @@ def plugin_files(tx, plugin, modules_to_scan=(), *, refresh_lock=True):
         raise ValueError(f"Plugin identity mismatch in {src}")
     content = {}
     if plugin == widget("lock"):
+        for name in ("Service.qml", "LockView.qml", "LockClock.qml", "LockLens.qml"):
+            path = src / name
+            if not path.is_file() or path.is_symlink() or not path.stat().st_size:
+                raise ValueError(f"Incomplete lock extension at {path}")
         for key, data in lockscreen.native_files(SYSTEM).items():
             content[key] = tx.blob(data)
+        # Ship the identical lens used in the Qt reference library. Never
+        # degrade to only the background override on a partial download.
+        for key in ("GlassLens.qml", "GlassLens.frag.qsb"):
+            asset = ROOT / "library/qml" / key
+            if not asset.is_file() or asset.is_symlink() or not asset.stat().st_size:
+                raise ValueError(f"Incomplete lock material at {asset}")
+            content[key] = tx.blob(asset.read_bytes())
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src).as_posix()
         if rel == "manifest.json" or any(p.startswith((".", "__")) for p in Path(rel).parts):
@@ -404,13 +415,12 @@ def main():
                 print("Modified:", path)
         if "lock" in parts:
             try:
-                native = lockscreen.native_files(SYSTEM)
-                for key, content in native.items():
-                    if not any(name.startswith(lockscreen.PLUGIN) and name.endswith("/" + key)
-                               and entry["installed"].get("hash") == digest(content)
-                               for name, entry in tx.before["files"].items()):
-                        print("Omarchy lock changed. Refresh --components lock from your unlocked desktop.")
-                        break
+                current = plugin_files(tx, widget("lock"), refresh_lock=False)
+                expected = plugin_files(tx, widget("lock"))
+                colors = tx.data(tx.before["files"][lockscreen.TOKENS]["installed"])
+                updated = lockscreen.edit_tokens(colors, (ROOT / "shell.toml").read_text(), True)
+                if current != expected or colors != updated:
+                    print("Omarchy lock or glass material changed. Refresh --components lock from your unlocked desktop.")
             except (OSError, ValueError) as error:
                 print("Review the installed lock:", error)
         if "files" in parts:

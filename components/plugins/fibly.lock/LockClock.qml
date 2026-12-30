@@ -59,10 +59,10 @@ Item {
             GradientStop { position: 0; color: face.compact ? "#940a0f1b" : "#600a0f1b" }
             GradientStop { position: face.compact ? .12 : .165; color: "#b50b1020" }
             GradientStop { position: .53; color: "#c2090f1e" }
-            // Keep the reader notice within the dark area on compact
+            // Keep two lines of reader feedback in the dark area on compact
             // displays. Its offset below the center stays fixed in pixels.
             GradientStop {
-                position: face.wallpaper ? Math.max(.67, Math.min(.84, .5 + 94 / Math.max(1, face.wallpaper.height))) : .67
+                position: face.wallpaper ? Math.max(.67, Math.min(.94, .5 + (58 + 54 * face.textScale) / Math.max(1, face.wallpaper.height))) : .67
                 color: face.wallpaper ? "#bd090f1e" : "#99090f1e"
             }
             GradientStop { position: 1; color: face.wallpaper ? "#27090f1e" : "#00090f1e" }

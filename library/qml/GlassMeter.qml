@@ -60,6 +60,7 @@ Item {
         height: Tokens.sizeMeter
         color: meter.highContrast ? "#595a68" : "#42ffffff"
         Rectangle {
+            anchors.left: parent.left
             width: meter.amount * rail.width
             height: rail.height
             radius: Math.min(width, height) / 2

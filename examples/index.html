@@ -59,6 +59,7 @@
   --fg-radius-panel: 16px;
   --fg-radius-toast: 19px;
   --fg-radius-compact: 23px;
+  --fg-radius-lens: 25px;
   --fg-radius-launcher: 30px;
   --fg-radius-pill: 999px;
   --fg-size-icon: 16px;
@@ -84,6 +85,13 @@
   --fg-size-bevel: 2.75px;
   --fg-size-launcher-edge: 1.35px;
   --fg-size-blur: 22px;
+  --fg-size-lens-edge: 1.24px;
+  --fg-size-lens-crop: 40px;
+  --fg-size-lens-band: 15px;
+  --fg-size-lens-bend: 14px;
+  --fg-size-lens-split: 0.78px;
+  --fg-size-lock-width: 381px;
+  --fg-size-lock-height: 67px;
   --fg-alpha-bar: 0.61;
   --fg-alpha-bar-boost: 0.06;
   --fg-alpha-panel: 0.58;
@@ -110,6 +118,8 @@
   --fg-alpha-portable: 0.72;
   --fg-alpha-bright: 0.88;
   --fg-alpha-glint: 0.215;
+  --fg-alpha-field: 0.23;
+  --fg-alpha-lock-fallback: 0.66;
   --fg-optics-blur-size: 6;
   --fg-optics-passes: 2;
   --fg-optics-brightness: 0.88;
@@ -179,6 +189,21 @@
   border-radius: inherit;
 }
 .fg-panel { padding: var(--fg-space-panel); }
+/* A content column. Its host owns the outer inset, so grouping adds no rim. */
+.fg-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fg-space-lg);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.fg-stack > :is(h2, h3, p) { margin: 0; }
+.fg-stack > :is(h2, h3) {
+  font-size: var(--fg-type-panel-title);
+  line-height: 1.32;
+  font-weight: var(--fg-weight-strong);
+}
+.fg-stack > p { color: var(--fg-color-muted); }
 .fg-bar {
   --fg-curve: var(--fg-radius-pill);
   min-block-size: var(--fg-size-bar);
@@ -308,6 +333,7 @@
 :where([data-fg-bright]) .fg-glass, .fg-glass[data-fg-bright] { --fg-density: var(--fg-alpha-bright); }
 .fg-glass ::selection { color: var(--fg-color-on-accent); background: var(--fg-color-accent); }
 .fg-row, .fg-button, .fg-field {
+  --fg-selection-shadow: inset 0 0 transparent;
   min-height: var(--fg-size-control);
   padding: calc(var(--fg-space-sm) - var(--fg-space-xxs)) var(--fg-space-md);
   border: 1px solid #eff5ff36;
@@ -350,20 +376,32 @@
   min-inline-size: 0;
   max-inline-size: 45%;
 }
-.fg-field { inline-size: 100%; background-color: #0b0b175c; border-color: #eff5ff80; }
+.fg-field {
+  inline-size: 100%;
+  padding-inline: calc(var(--fg-space-md) - 1px);
+  background-color: #120f193b;
+  background-color: color-mix(in srgb, var(--fg-color-deep) calc(var(--fg-alpha-field) * 100%), transparent);
+  border-color: #eff5ff80;
+}
 .fg-field::placeholder { color: var(--fg-color-muted); opacity: 1; }
 .fg-field[aria-invalid="true"] { border-color: var(--fg-color-danger); }
-:where(.fg-row, .fg-button, .fg-field):hover:enabled,
+:where(.fg-row, .fg-button):hover:enabled,
 a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5edff57; }
-:is(.fg-button, .fg-row):is([aria-pressed="true"], [aria-selected="true"], [aria-current="true"]) {
+.fg-field:hover:enabled:not([aria-invalid="true"]) { border-color: #eff5ffb8; }
+:is(.fg-button, .fg-row):dir(rtl) { --fg-marker-offset: -3px; }
+:is(.fg-button, .fg-row):is([aria-pressed="true"], [aria-selected="true"],
+    :where([aria-current]:not([aria-current="false"], [aria-current=""]))) {
   background-color: #ded7ff29;
   border-color: #ded7ff7d;
-  box-shadow: inset 3px 0 var(--fg-color-accent);
+  --fg-selection-shadow: inset var(--fg-marker-offset, 3px) 0 var(--fg-marker-color, var(--fg-color-accent));
+  box-shadow: var(--fg-selection-shadow);
 }
-:is(.fg-button, .fg-row):dir(rtl):is([aria-pressed="true"], [aria-selected="true"], [aria-current="true"]) {
-  box-shadow: inset -3px 0 var(--fg-color-accent);
+.fg-button.fg-primary {
+  --fg-marker-color: var(--fg-color-on-accent);
+  background-color: var(--fg-color-accent);
+  color: var(--fg-color-on-accent);
+  border-color: #fff8;
 }
-.fg-button.fg-primary { background-color: var(--fg-color-accent); color: var(--fg-color-on-accent); border-color: #fff8; }
 .fg-button.fg-primary:hover:enabled, a.fg-button.fg-primary:hover {
   background-color: color-mix(in srgb, var(--fg-color-accent), white 20%);
 }
@@ -375,7 +413,7 @@ a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5
 .fg-switch > input:focus-visible {
   outline: 2px solid var(--fg-color-focus);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--fg-color-deep);
+  box-shadow: var(--fg-selection-shadow, inset 0 0 transparent), 0 0 0 3px var(--fg-color-deep);
 }
 :is(.fg-button, .fg-field, .fg-row):disabled, .fg-switch:has(:disabled) {
   opacity: var(--fg-alpha-disabled);
@@ -480,7 +518,7 @@ a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5
   .fg-button, .fg-field { border-color: currentColor; }
   .fg-meter small, .fg-field::placeholder { color: var(--fg-color-text); }
 }
-:where([data-fg-still]) :is(.fg-row, .fg-button, .fg-field, .fg-switch input),
+:where([data-fg-still]) :is(.fg-row, .fg-button, .fg-field, .fg-switch input[type="checkbox"]),
 :where([data-fg-still]) .fg-switch input::before { transition: none; }
 :where([data-fg-still]) .fg-glass::before, .fg-glass[data-fg-still]::before { display: none; }
 :where([data-fg-still]) .fg-glass::after, .fg-glass[data-fg-still]::after { --fg-x: 22%; }
@@ -490,7 +528,7 @@ a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5
   .fg-lifetime > rect { animation: none; }
   .fg-glass::before { display: none; }
   .fg-glass::after { --fg-x: 22%; }
-  :is(.fg-row, .fg-button, .fg-field, .fg-switch input),
+  :is(.fg-row, .fg-button, .fg-field, .fg-switch input[type="checkbox"]),
   .fg-switch input::before { transition: none; }
   :is(.fg-button, .fg-row):active:not(:disabled) { transform: none; }
   .fg-meter progress::-webkit-progress-value { transition: none; }
@@ -502,9 +540,76 @@ a:is(.fg-button, .fg-row):hover { background-color: #e5edff1d; border-color: #e5
   .fg-button, .fg-field { border-color: ButtonText; }
   .fg-switch > input[type="checkbox"], .fg-meter progress { appearance: auto; }
   .fg-workspaces > button[aria-pressed="true"]::after { background: Highlight; forced-color-adjust: none; }
-  :is(.fg-button, .fg-row):is([aria-current="true"], [aria-pressed="true"], [aria-selected="true"]) {
-    outline: 2px solid Highlight;
+  :is(.fg-button, .fg-row):is([aria-current]:not([aria-current="false"], [aria-current=""]), [aria-pressed="true"], [aria-selected="true"]) {
+    border-color: Highlight;
+    text-decoration: underline;
   }
+}
+
+/* Standalone wallpaper lens. The image and the foreground are siblings.
+   Fallback paint is replaced only after the canvas has a valid frame. */
+.fg-lens {
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  min-block-size: var(--fg-size-touch);
+  padding: var(--fg-space-sm) var(--fg-space-panel);
+  border: 0;
+  border-radius: var(--fg-radius-lens);
+  color: var(--fg-color-text);
+  font: var(--fg-weight-medium) var(--fg-type-body)/1.4 var(--fg-font-sans), system-ui, sans-serif;
+  --fg-lens-density: var(--fg-alpha-lock-fallback);
+  background: #101321a8;
+  background: linear-gradient(167deg,#eff5ff15,transparent 37%,#cfbaff0c),
+    color-mix(in srgb,#101321 calc(var(--fg-lens-density) * 100%),transparent);
+  box-shadow: inset 0 0 0 1px #eff5ff80, inset 1px 2px 3px #e6f4ff40, inset -1px -2px 3px #f0daff26;
+}
+.fg-lens[data-fg-tinted] { --fg-lens-density: var(--fg-alpha-field); }
+.fg-lens[data-fg-alert] { color: #ffe1e9; }
+.fg-lens:where([data-fg-alert]) { box-shadow: inset 0 0 0 1.5px #ffbace; }
+.fg-lens > canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.fg-lens:where(:has(> canvas[data-fg-painted])) { background: none; box-shadow: none; }
+.fg-lens > canvas[data-fg-painted] { visibility: visible; }
+button.fg-lens:enabled { cursor: pointer; }
+button.fg-lens:hover:enabled:not([data-fg-alert]) { color: white; }
+.fg-lens:is(:focus-visible, :has(:focus-visible)) {
+  outline: 2px solid var(--fg-color-focus);
+  outline-offset: 3px;
+}
+.fg-lens:is(:focus-visible, :has(:focus-visible))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px var(--fg-color-deep);
+}
+.fg-lens:disabled { opacity: var(--fg-alpha-disabled); }
+[data-fg-solid] .fg-lens, .fg-lens[data-fg-solid] {
+  background: var(--fg-color-base);
+  box-shadow: inset 0 0 0 1px var(--fg-color-rim);
+}
+:is([data-fg-solid] .fg-lens, .fg-lens[data-fg-solid]) > canvas { visibility: hidden; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .fg-lens, .fg-lens:has(> canvas) {
+    background: var(--fg-color-base);
+    box-shadow: inset 0 0 0 1px var(--fg-color-text);
+  }
+  .fg-lens > canvas[data-fg-painted] { visibility: hidden; }
+}
+@media (forced-colors: active) {
+  .fg-lens { border: 1px solid ButtonText; }
+  .fg-lens:is(:focus-visible, :has(:focus-visible)) { outline-color: Highlight; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -593,7 +698,7 @@ h2 { font-size: clamp(32px,3.2vw,44px); }
 #results svg:first-child { width: 26px; height: 26px; stroke: none; }
 #results button > svg:last-child { margin-left: auto; }
 #results:not(:focus-within) button:first-child, #results button:focus-visible { background: #ded7ff29; box-shadow: inset 3px 0 var(--fg-color-accent); }
-#resources, #controls { display: grid; gap: 17px; }
+#resources, #controls { display: grid; gap: var(--fg-space-lg); }
 .panel-title { justify-content: space-between; }
 .panel-title h2 { font-size: var(--fg-type-panel-title); letter-spacing: -.025em; }
 .sample { font-size: 12px; color: var(--fg-color-muted); }
@@ -619,28 +724,30 @@ input[type=range] { grid-column: 1/-1; width: 100%; margin: 0; accent-color: var
 #component-list button[aria-pressed=true] { background: #cbb6fa1a; color: var(--fg-color-accent); font-weight: 600; }
 #component-list button:hover { color: #fff; }
 .specimen { position: relative; isolation: isolate; border-radius: 18px; min-height: 306px; background: #292051; display: grid; place-items: center; padding: 28px; }
-#piece { display: grid; place-items: center; gap: 16px; width: min(100%,280px); padding: 28px; }
-#piece.fg-bar { display: flex; width: auto; padding: 0 16px; }
-#piece > :not(.fg-button) { width: 100%; }
-#piece h3 { margin: 0; }
-#piece p { color: var(--fg-color-muted); }
+#piece { width: min(100%,280px); }
+#piece > .fg-button { justify-self: center; }
+#piece.fg-bar { width: auto; max-width: 100%; }
 .source { display: flex; flex-direction: column; background: #17171f; border-radius: 18px; border: 1px solid var(--rule); min-width: 0; }
 .source > div { padding: 14px 18px; justify-content: space-between; border-bottom: 1px solid var(--rule); }
 .copy { gap: 6px; padding: 5px 10px; color: var(--sub); font-size: 13px; border-radius: 8px; }
 .copy svg { width: 15px; }
-pre { flex: 1; padding: 20px; white-space: pre-wrap; overflow-wrap: anywhere; color: #e7d7ff; }
+pre { flex: 1 0 auto; max-height: 330px; overflow-y: auto; padding: 20px; white-space: pre-wrap; overflow-wrap: anywhere; color: #e7d7ff; }
 code { font: 13px/1.55 "Adwaita Mono", ui-monospace, monospace; }
 .source p { padding: 14px 20px; border-top: 1px solid var(--rule); font-size: 13px; }
 .exports { gap: 10px; }
-.filter { gap: 12px; margin: 28px 0; }
+.filter { gap: 16px; margin: 28px 0; align-items: flex-end; }
+.filter .tabs { padding: 3px; }
+.filter .tabs button { padding: 4px 14px; min-height: 28px; }
+#token-count { margin: 16px 0 0; font-size: 13px; }
 .filter label { display: grid; gap: 6px; font-weight: 500; font-size: 14px; min-width: 0; }
-.filter label:last-child { flex: 1; }
+.filter label:nth-child(2) { flex: 1; }
 .filter select { min-width: 150px; }
 .filter .fg-field { border-color: #ffffff40; background: #1b1b24; }
 #token-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid var(--rule); column-gap: 26px; }
 .token { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--rule); padding-block: 15px; }
 .token code { display: block; overflow-wrap: anywhere; }
 .token > span:first-child { width: 38px; height: 38px; flex: none; background: var(--color,#ffffff0a); border: 1px solid #ffffff20; border-radius: var(--curve,12px); display: grid; place-items: center; font-size: 12px; }
+.token > span:first-child { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .token > span:nth-child(2) { min-width: 0; }
 .token small { color: var(--sub); overflow-wrap: anywhere; }
 .token .copy { margin-left: auto; }
@@ -684,6 +791,8 @@ footer a { margin-left: auto; }
   .chapter { margin-top: 24px; padding-top: 30px; }
   .studies button { gap: 6px; font-size: 13px; padding-right: 9px; }
   .studies canvas { width: 32px; }
+  .filter { display: grid; grid-template-columns: minmax(0,auto) minmax(0,1fr); gap: 12px; }
+  .filter .tabs { grid-column: 1/-1; justify-self: start; }
   .filter select { min-width: 110px; }
   footer { margin-top: 40px; gap: 12px; font-size: 12px; }
 }
@@ -716,6 +825,105 @@ footer a { margin-left: auto; }
   #component-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #component-list button { text-align: center; min-height: 44px; padding: 8px; }
 }
+
+#spacing { margin-top: var(--fg-space-xl); }
+#spacing summary {
+  display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none;
+  width: fit-content; padding-block: 8px; font-weight: 550; font-size: 15px;
+}
+#spacing summary::-webkit-details-marker { display: none; }
+#spacing summary > svg:first-child { color: var(--fg-color-accent); }
+#spacing summary > svg:last-child { width: 15px; }
+#spacing[open] summary > svg:last-child { transform: rotate(90deg); }
+#spacing summary:focus-visible { outline: 2px solid var(--fg-color-focus); outline-offset: 3px; border-radius: 5px; }
+.layout-study { margin-top: var(--fg-space-lg); }
+#layout-stage {
+  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0,1fr); place-items: center;
+  min-height: 370px; padding-block: 32px; border-radius: var(--fg-radius-compact); overflow: hidden;
+  background: #191526;
+}
+#layout-art { position: absolute; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+#layout-window {
+  max-width: 100%; padding-block: var(--fg-space-lg);
+  position: relative; color: var(--fg-color-text); width: 390px;
+}
+#layout-panel {
+  width: min(var(--fg-size-resource-panel), calc(100% - 2 * var(--fg-space-lg)));
+  margin-inline: auto;
+}
+#layout-actions {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--fg-space-md);
+  position: relative;
+}
+#layout-panel > i { display: none; }
+#layout-window[data-guides] {
+  --ink: #d5eaffbd;
+  --tint: #bfdeff1f;
+  box-shadow: inset 1px 0 var(--ink), inset -1px 0 var(--ink);
+}
+#layout-window[data-guides] #layout-panel > i {
+  display: block; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset var(--fg-space-panel) 0 var(--tint), inset calc(-1 * var(--fg-space-panel)) 0 var(--tint);
+  border-radius: inherit;
+}
+#layout-window[data-guides] #layout-panel > i::before,
+#layout-window[data-guides] #layout-actions::after {
+  position: absolute; content: ""; inset: 0 calc(var(--fg-space-panel) - 1px); pointer-events: none;
+  border-inline: 1px dashed var(--ink);
+}
+#layout-window[data-guides] #layout-actions::after {
+  box-sizing: border-box; width: var(--fg-space-md); inset: 0; margin-inline: auto;
+  background: repeating-linear-gradient(135deg,transparent 0 4px,#e5e5ff55 4px 5px);
+}
+.layout-measures { display: grid; min-width: 0; }
+.layout-measures .range { row-gap: 10px; }
+.layout-measures input[type=range] { min-height: 24px; }
+.layout-measures .fg-switch { justify-self: stretch; }
+@media (forced-colors: active) {
+  #layout-window[data-guides] { --ink: CanvasText; outline: 1px solid CanvasText; }
+}
+.lens-study, .layout-study { display: grid; grid-template-columns: minmax(0, 2fr) minmax(285px, 1fr); gap: var(--fg-space-xxl); align-items: center; }
+#lens-stage {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  place-items: center;
+  border-radius: var(--fg-radius-compact);
+  min-height: 310px;
+  padding: var(--fg-space-xl);
+  overflow: hidden;
+}
+#lens-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+#lens-stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(#0a0f1b52,#090f1eb3 50%,#090f1e4a);
+  backdrop-filter: blur(7px) saturate(140%);
+  box-shadow: inset 0 0 0 1px #eff5ff24;
+  border-radius: inherit;
+}
+#next-scene {
+  width: min(100%,var(--fg-size-lock-width));
+  min-height: var(--fg-size-lock-height);
+  padding-inline: 44px;
+  font: var(--fg-weight-medium) 17px var(--fg-font-sans),system-ui,sans-serif;
+}
+#next-scene svg { position: absolute; inset-inline-end: 20px; width: 20px; height: 20px; }
+#next-scene:active { outline-width: 2px; }
+.lens-notes h3 { font-size: var(--fg-type-title); margin: 0; }
+.lens-notes dl, .layout-measures dl { margin: 10px 0 18px; font-size: var(--fg-type-body); }
+.lens-notes dl > div, .layout-measures dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.lens-notes dt, .layout-measures dt { color: var(--sub); }
+.lens-notes dd, .layout-measures dd { margin: 0; font-variant-numeric: tabular-nums; text-align: end; }
+#lens-note { font-size: var(--fg-type-body); min-height: 3em; }
+@media (max-width: 800px) {
+  .lens-study, .layout-study { grid-template-columns: minmax(0,1fr); gap: var(--fg-space-xl); }
+  #lens-stage { min-height: 220px; padding: var(--fg-space-lg); }
+  .site-header nav { gap: clamp(9px,3vw,24px); justify-content: space-between; }
+}
+@media (max-width: 360px) {
+  .site-header nav { font-size: 12px; gap: 6px; }
+  #material .tabs button { padding-inline: 12px; }
+}
 </style>
 </head>
 <body>
@@ -746,7 +954,7 @@ footer a { margin-left: auto; }
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="#preview"><svg aria-hidden="true"><use href="#mark"/></svg>Fibly</a>
-    <nav aria-label="Reference"><a href="#preview">Preview</a><a href="#components">Components</a><a href="#tokens">Tokens</a></nav>
+    <nav aria-label="Reference"><a href="#preview">Preview</a><a href="#components">Components</a><a href="#material">Material</a><a href="#tokens">Tokens</a></nav>
     <div class="toggles">
       <button id="still" type="button" aria-pressed="false" title="Reduce motion"><svg aria-hidden="true"><use href="#speed"/></svg><span>Reduce motion</span></button>
       <button id="solid" type="button" aria-pressed="false" title="Use solid panels"><svg aria-hidden="true"><use href="#lens"/></svg><span>Solid panels</span></button>
@@ -828,30 +1036,110 @@ footer a { margin-left: auto; }
         <div class="fg-glass fg-panel" id="piece"></div>
       </div>
       <div class="source">
-        <div><strong id="snippet-title">Button</strong><button type="button" class="copy" id="copy"><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span></button></div>
+        <div><strong id="snippet-title">Button</strong><button type="button" class="copy" id="copy-snippet"><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span></button></div>
         <pre tabindex="0"><code id="code"></code></pre>
         <p id="requirements"></p>
+      </div>
+    </div>
+    <details id="spacing">
+      <summary>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 6v5m5-5v3m5-3v5"/></svg>
+        Inspect panel spacing
+        <svg aria-hidden="true"><use href="#right"/></svg>
+      </summary>
+      <div class="layout-study">
+        <div id="layout-stage">
+          <canvas id="layout-art" width="960" height="460" aria-hidden="true"></canvas>
+          <div id="layout-window">
+            <form id="layout-panel" class="fg-glass fg-panel fg-stack" aria-labelledby="layout-title">
+              <h3 id="layout-title">Display</h3>
+              <label class="fg-switch">
+                Dim wallpaper
+                <input id="layout-dim" type="checkbox" role="switch">
+              </label>
+              <label class="fg-meter">
+                <span>Brightness</span><span id="layout-level">100%</span>
+                <progress max="100" value="100">100%</progress>
+              </label>
+              <div id="layout-actions">
+                <button type="reset" class="fg-button">Reset</button>
+                <button type="submit" class="fg-button fg-primary">Apply</button>
+              </div>
+              <i aria-hidden="true"></i>
+            </form>
+          </div>
+        </div>
+        <div class="layout-measures">
+          <label class="range" for="layout-width">Available width
+            <output for="layout-width" id="layout-value"></output>
+            <input type="range" id="layout-width" min="260" max="440" value="390">
+          </label>
+          <dl>
+            <div><dt>Panel width</dt><dd id="measure-panel"></dd></div>
+            <div><dt>Content width</dt><dd id="measure-content"></dd></div>
+            <div><dt>Side insets</dt><dd id="measure-insets"></dd></div>
+            <div><dt>Action gap</dt><dd id="measure-gap"></dd></div>
+            <div><dt>Action widths</dt><dd id="measure-actions"></dd></div>
+          </dl>
+          <label class="fg-switch">Show guides<input id="layout-guides" type="checkbox" role="switch" checked></label>
+          <label class="fg-switch">Mirror layout<input id="layout-rtl" type="checkbox" role="switch"></label>
+        </div>
+      </div>
+    </details>
+  </section>
+  <section id="material" aria-labelledby="material-heading" class="chapter">
+    <div class="heading">
+      <div><h2 id="material-heading">Wallpaper lens</h2><p>Switch scenes and follow a stripe around the curved edge.</p></div>
+      <div class="tabs" role="group" aria-label="Lens state">
+        <button type="button" data-material="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-material="alert" aria-pressed="false">Error</button>
+        <button type="button" data-material="solid" aria-pressed="false">Solid</button>
+      </div>
+    </div>
+    <div class="lens-study">
+      <div id="lens-stage">
+        <canvas id="lens-art" width="1440" height="720" aria-hidden="true"></canvas>
+        <button type="button" class="fg-lens" id="next-scene" data-fg-tinted>
+          <canvas id="glass-image" aria-hidden="true"></canvas>
+          <span>Next scene</span>
+          <svg aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+      </div>
+      <div class="lens-notes">
+        <h3 id="lens-name" aria-live="polite">Iris</h3>
+        <dl>
+          <div><dt>Surface</dt><dd id="lens-finish">Tint fallback</dd></div>
+          <div><dt>Size</dt><dd id="lens-size"></dd></div>
+          <div><dt>Corner radius</dt><dd id="lens-radius"></dd></div>
+          <div><dt>Edge bend</dt><dd id="lens-bend"></dd></div>
+        </dl>
+        <p id="lens-note">The background supplies the image. Text and icons occupy a separate layer.</p>
       </div>
     </div>
   </section>
   <section id="tokens" aria-labelledby="token-heading" class="chapter">
     <div class="heading">
-      <div><h2 id="token-heading">Design tokens</h2><p>Inspect the defaults or export the current wallpaper palette.</p></div>
+      <div><h2 id="token-heading">Design tokens</h2><p>Copy a CSS variable or Qt property, or export the current palette.</p></div>
       <div class="exports">
         <button type="button" class="fg-button" id="palette"><svg aria-hidden="true"><use href="#download"/></svg>Palette</button>
         <button type="button" class="fg-button fg-primary" id="json"><svg aria-hidden="true"><use href="#download"/></svg>All tokens</button>
       </div>
     </div>
     <div class="filter">
-      <label>Category<select class="fg-field" id="group"></select></label>
-      <label>Find a token<input type="search" class="fg-field" id="token-query" placeholder="Filter by name or value"></label>
+      <label>Category<select class="fg-field" id="group"><option value="all">All categories</option></select></label>
+      <label>Find a token<input type="search" class="fg-field" id="token-query" placeholder="Name or value"></label>
+      <div class="tabs" role="group" aria-label="Token format">
+        <button type="button" aria-pressed="true" data-naming="css">CSS</button>
+        <button type="button" aria-pressed="false" data-naming="qml">Qt Quick</button>
+      </div>
     </div>
     <div id="token-list"></div>
+    <p id="token-count" role="status"></p>
   </section>
 </main>
-<footer class="wrap"><span>Fibly · Liquid Glass 1.0</span><a href="#preview">Back to preview ↑</a><span>MIT</span></footer>
+<footer class="wrap"><span>Fibly · Liquid Glass 1.1</span><a href="#preview">Back to preview ↑</a><span>MIT</span></footer>
 <p class="announce" role="status" id="live"></p>
-<script type="application/json" id="defaults">{"name":"Fibly Liquid Glass","version":"1.0.0","license":"MIT","units":{"color":"sRGB","font":"family","type":"px","weight":"number","space":"px","radius":"px","size":"px","alpha":"ratio","optics":"number","motion":"ms","scale":"number","ease":"cubic-bezier"},"tokens":{"color":{"base":"#191822","deep":"#120f19","surface":"#201b2b","raised":"#32293e","text":"#f8f8fb","muted":"#c8cede","rim":"#eff5ff","ice":"#c0deff","accent":"#cbb6fa","glow":"#ac93f0","flash":"#996bff","reflection":"#adbef1","onAccent":"#191329","focus":"#d6eaff","selected":"#ded7ff","scrim":"#13111c","success":"#abd1b7","warning":"#e8ce9e","danger":"#eea1b5","info":"#a5d5d7"},"font":{"sans":"Adwaita Sans","mono":"Adwaita Mono"},"type":{"caption":12,"control":13,"body":14,"result":15,"title":18,"panelTitle":19,"month":20,"search":22},"weight":{"regular":400,"medium":500,"strong":600},"space":{"hairline":1,"xxs":2,"xs":4,"sm":8,"gutter":10,"md":12,"indent":14,"lg":16,"panel":18,"xl":24,"xxl":32},"radius":{"row":10,"field":12,"button":13,"result":14,"panel":16,"toast":19,"compact":23,"launcher":30,"pill":999},"size":{"icon":16,"iconGrid":24,"meter":6,"bar":32,"control":36,"touch":44,"row":36,"result":44,"resourcePanel":366,"drawer":410,"powerPanel":380,"calendar":394,"menu":300,"menuRow":50,"compact":490,"launcher":648,"launcherIcon":62,"search":76,"compactSearch":63,"edge":1.1,"bevel":2.75,"launcherEdge":1.35,"blur":22},"alpha":{"bar":0.61,"barBoost":0.06,"panel":0.58,"toast":0.61,"tooltip":0.76,"workspaceActive":1,"workspaceOccupied":0.965,"workspaceEmpty":0.89,"launcher":0.57,"results":0.688,"sensitive":0.84,"scrim":0.16,"normal":0.055,"normalEdge":0.21,"hover":0.115,"hoverEdge":0.34,"focus":0.13,"focusEdge":0.71,"selected":0.16,"selectedEdge":0.49,"pressed":0.22,"selection":0.35,"disabled":0.55,"portable":0.72,"bright":0.88,"glint":0.215},"optics":{"blurSize":6,"passes":2,"brightness":0.88,"contrast":1.02,"noise":0.0015,"vibrancy":0.32,"refraction":20,"bulb":14,"clarity":0.09,"aberration":0.06,"popupAlphaThreshold":0.6,"focal":0.18,"barThreshold":0.39,"barGain":0.125},"motion":{"press":58,"hover":86,"release":92,"exit":96,"resize":98,"track":125,"enter":156,"lightIn":165,"lightOut":330,"panelEnter":142,"panelExit":122,"panelResize":200,"panelSwitch":220,"reorder":169,"meter":245,"theme":300,"wallpaper":785},"scale":{"press":0.97,"open":0.97,"close":0.98,"launcher":0.988},"ease":{"settle":[0.18,0.8,0.26,1],"leave":[0.38,0,0.68,0.94]}}}</script>
+<script type="application/json" id="defaults">{"name":"Fibly Liquid Glass","version":"1.1.0","license":"MIT","units":{"color":"sRGB","font":"family","type":"px","weight":"number","space":"px","radius":"px","size":"px","alpha":"ratio","optics":"number","motion":"ms","scale":"number","ease":"cubic-bezier"},"tokens":{"color":{"base":"#191822","deep":"#120f19","surface":"#201b2b","raised":"#32293e","text":"#f8f8fb","muted":"#c8cede","rim":"#eff5ff","ice":"#c0deff","accent":"#cbb6fa","glow":"#ac93f0","flash":"#996bff","reflection":"#adbef1","onAccent":"#191329","focus":"#d6eaff","selected":"#ded7ff","scrim":"#13111c","success":"#abd1b7","warning":"#e8ce9e","danger":"#eea1b5","info":"#a5d5d7"},"font":{"sans":"Adwaita Sans","mono":"Adwaita Mono"},"type":{"caption":12,"control":13,"body":14,"result":15,"title":18,"panelTitle":19,"month":20,"search":22},"weight":{"regular":400,"medium":500,"strong":600},"space":{"hairline":1,"xxs":2,"xs":4,"sm":8,"gutter":10,"md":12,"indent":14,"lg":16,"panel":18,"xl":24,"xxl":32},"radius":{"row":10,"field":12,"button":13,"result":14,"panel":16,"toast":19,"compact":23,"lens":25,"launcher":30,"pill":999},"size":{"icon":16,"iconGrid":24,"meter":6,"bar":32,"control":36,"touch":44,"row":36,"result":44,"resourcePanel":366,"drawer":410,"powerPanel":380,"calendar":394,"menu":300,"menuRow":50,"compact":490,"launcher":648,"launcherIcon":62,"search":76,"compactSearch":63,"edge":1.1,"bevel":2.75,"launcherEdge":1.35,"blur":22,"lensEdge":1.24,"lensCrop":40,"lensBand":15,"lensBend":14,"lensSplit":0.78,"lockWidth":381,"lockHeight":67},"alpha":{"bar":0.61,"barBoost":0.06,"panel":0.58,"toast":0.61,"tooltip":0.76,"workspaceActive":1,"workspaceOccupied":0.965,"workspaceEmpty":0.89,"launcher":0.57,"results":0.688,"sensitive":0.84,"scrim":0.16,"normal":0.055,"normalEdge":0.21,"hover":0.115,"hoverEdge":0.34,"focus":0.13,"focusEdge":0.71,"selected":0.16,"selectedEdge":0.49,"pressed":0.22,"selection":0.35,"disabled":0.55,"portable":0.72,"bright":0.88,"glint":0.215,"field":0.23,"lockFallback":0.66},"optics":{"blurSize":6,"passes":2,"brightness":0.88,"contrast":1.02,"noise":0.0015,"vibrancy":0.32,"refraction":20,"bulb":14,"clarity":0.09,"aberration":0.06,"popupAlphaThreshold":0.6,"focal":0.18,"barThreshold":0.39,"barGain":0.125},"motion":{"press":58,"hover":86,"release":92,"exit":96,"resize":98,"track":125,"enter":156,"lightIn":165,"lightOut":330,"panelEnter":142,"panelExit":122,"panelResize":200,"panelSwitch":220,"reorder":169,"meter":245,"theme":300,"wallpaper":785},"scale":{"press":0.97,"open":0.97,"close":0.98,"launcher":0.988},"ease":{"settle":[0.18,0.8,0.26,1],"leave":[0.38,0,0.68,0.94]}}}</script>
 <script>/* Fibly Liquid Glass • MIT. Standalone script or CommonJS, no side effects on the page. */
 (function (root, factory) {
   "use strict";
@@ -1072,6 +1360,158 @@ footer a { margin-left: auto; }
   }
   return Object.freeze({ colors, sample, setPalette, bind, showToast });
 });</script>
+<script>/* Fibly Liquid Glass • MIT. Optional local image renderer.
+   Run library/build.py to insert the shared Qt fragment shader. */
+(function (root, create) {
+  "use strict";
+  const api = create();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.FiblyLens = api;
+})(globalThis, function () {
+  "use strict";
+  const vertex = `#version 300 es
+out vec2 qt_TexCoord0;
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2),float(gl_VertexID & 2));
+  qt_TexCoord0 = vec2(p.x,1.-p.y);
+  gl_Position = vec4(p*2.-1.,0.,1.);
+}`;
+  const fragment = "#version 300 es\nprecision highp float;\nin vec2 qt_TexCoord0;\nout vec4 fragColor;\nconst float qt_Opacity = 1.;\nuniform sampler2D source;\nuniform vec2 extent;\nuniform float curve;\nuniform float alert;\nuniform vec4 highlight;\n\n\n// Matches the public size tokens. library/build.py checks both renderers.\nconst float lensCrop = 40.;\nconst float lensBand = 15.;\nconst float lensBend = 14.;\nconst float lensSplit = .78;\nconst float lensEdge = 1.24;\n\n// The image in this crop has no clock, controls, tint or text in it.\n// Diffuse the view slightly while keeping large details recognizable.\nvec3 diffuse(vec2 p, vec2 px) {\n    vec2 a = vec2(2.65, 1.12) * px;\n    vec2 b = vec2(-1.12, 2.65) * px;\n    vec3 c = texture(source, p).rgb * .24;\n    c += (texture(source, p + a).rgb + texture(source, p - a).rgb\n        + texture(source, p + b).rgb + texture(source, p - b).rgb) * .13;\n    c += (texture(source, p + a + b).rgb + texture(source, p - a - b).rgb\n        + texture(source, p + a - b).rgb + texture(source, p - a + b).rgb) * .06;\n    return c;\n}\n\nvoid main() {\n    vec2 p = (qt_TexCoord0 - .5) * extent;\n    vec2 q = abs(p) - extent * .5 + curve;\n    vec2 outside = max(q, vec2(0.));\n    float radial = length(outside);\n    float depth = curve - radial - min(max(q.x, q.y), 0.);\n    float aa = clamp(fwidth(depth), .35, 1.5);\n    float mask = smoothstep(0., aa, depth);\n    if (mask < .001) { fragColor = vec4(0.); return; }\n    // One continuous contour drives refraction, the bevel and the pearl rim.\n    vec2 n = sign(p) * (radial > .001 ? outside / radial\n        : (q.y > q.x ? vec2(0.,1.) : vec2(1.,0.)));\n    vec2 px = 1. / (extent + vec2(2. * lensCrop));\n    float roll = 1. - smoothstep(.0, lensBand, depth);\n    float bend = lensBend * roll * roll;\n    vec2 hit = .5 + px * (p * .976 + n * bend);\n    vec3 scene = diffuse(hit, px);\n    if (roll > .001) {\n        // Keep dispersion below one logical pixel and out of the center.\n        vec2 split = n * px * (lensSplit * roll);\n        vec3 direct = texture(source, hit).rgb;\n        scene.r += .42 * (texture(source, hit + split).r - direct.r);\n        scene.b += .42 * (texture(source, hit - split).b - direct.b);\n    }\n    scene = clamp(scene, 0., 1.);\n    // A monotone shoulder keeps bright photos readable without replacing\n    // their midtones with the same dark fill as the surrounding wallpaper.\n    float light = dot(scene, vec3(.2126, .7152, .0722));\n    vec3 field = vec3(.057,.069,.103) + scene * (.59 / (1. + 1.38 * light));\n    vec3 pearl = vec3(.908,.956,1.);\n    vec3 tone = mix(highlight.rgb, vec3(1.,.51,.62), alert);\n    vec2 uv = qt_TexCoord0;\n    float sweep = 1. - smoothstep(.0, .9, length((uv-vec2(.12,-.22))*vec2(1.2,.88)));\n    field = mix(field, tone, .028 + .039 * uv.x + .035 * alert);\n    field = mix(field, pearl, .066 * sweep + .029 * (1. - uv.y));\n    if (depth < lensBand) {\n        vec3 reflection = texture(source, .5 + px * (p + n * (29. - 2. * depth))).rgb;\n        float key = dot(n, vec2(-.58,-.815));\n        float glint = key * key;\n        float diagonal = abs(uv.x - uv.y);\n        float gloss = (1. - .85 * diagonal) * (.22 + .78 * glint);\n        float rim = 1. - smoothstep(lensEdge-aa*.5, lensEdge+aa*.5, depth);\n        float bevel = exp(-.50 * (depth-2.1) * (depth-2.1));\n        float sink = exp(-.102 * (depth-5.4) * (depth-5.4));\n        field *= 1. - sink * (.075 + .12 * (1. - gloss));\n        vec3 edge = mix(pearl, tone, .12 + .32 * alert + .18 * uv.x);\n        field = mix(field, mix(edge,reflection,.42), .16 * roll + bevel * (.075 + .32 * gloss));\n        field = mix(field, edge, rim * (.27 + .66 * gloss + .08 * alert));\n    }\n    fragColor = vec4(field * mask, mask) * qt_Opacity;\n}\n";
+  const lensCrop = 40;
+  const media = "(forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce)";
+  const states = new WeakMap();
+  const devices = new WeakMap();
+
+  // Share one drawing surface per document. A finished bitmap survives
+  // context loss and does not require an animation or a full-window texture.
+  function device(doc) {
+    if (devices.has(doc)) return devices.get(doc);
+    const out = doc.createElement("canvas");
+    const gl = out.getContext("webgl2", {alpha:true, antialias:false, depth:false, stencil:false});
+    devices.set(doc, null);
+    if (!gl) return null;
+    const program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+      const part = gl.createShader(type);
+      gl.shaderSource(part,source);
+      gl.compileShader(part);
+      gl.attachShader(program,part);
+      gl.deleteShader(part);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program,gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    gl.useProgram(program);
+    const uniforms = {};
+    for (const key of ["extent","curve","alert","highlight"]) uniforms[key] = gl.getUniformLocation(program,key);
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    for (const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
+    for (const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+    out.addEventListener("webglcontextlost", e => { e.preventDefault(); devices.delete(doc); });
+    const result = {gl, out, uniforms, crop:doc.createElement("canvas")};
+    devices.set(doc,result);
+    return result;
+  }
+
+  function draw(canvas, image) {
+    const doc = canvas.ownerDocument, win = doc.defaultView, face = canvas.parentElement;
+    if (!face || !face.classList.contains("fg-lens") || !image || image === canvas ||
+        !(image instanceof win.HTMLImageElement || image instanceof win.HTMLCanvasElement) ||
+        face.closest("[data-fg-solid]") || win.matchMedia(media).matches) return false;
+    const box = canvas.getBoundingClientRect(), region = image.getBoundingClientRect();
+    const w = box.width, h = box.height;
+    const iw = image.naturalWidth ?? image.width, ih = image.naturalHeight ?? image.height;
+    if (!w || !h || w > 1600 || h > 600 || !iw || !ih || !region.width || !region.height ||
+        box.left < region.left - .5 || box.top < region.top - .5 ||
+        box.right > region.right + .5 || box.bottom > region.bottom + .5) return false;
+    const engine = device(doc);
+    if (!engine || engine.gl.isContextLost()) return false;
+    const {gl, out, uniforms, crop} = engine;
+    const style = win.getComputedStyle(face);
+    const fit = win.getComputedStyle(image).objectFit;
+    let x = region.width / iw, y = region.height / ih;
+    if (fit === "cover") x = y = Math.max(x,y);
+    else if (fit !== "fill") return false;
+    const u = (box.left - region.left + (iw*x - region.width)/2 - lensCrop)/x;
+    const v = (box.top - region.top + (ih*y - region.height)/2 - lensCrop)/y;
+    const cw = w + 2*lensCrop, ch = h + 2*lensCrop;
+    crop.width = Math.ceil(cw*.6);
+    crop.height = Math.ceil(ch*.6);
+    const brush = crop.getContext("2d");
+    brush.drawImage(image,u,v,cw/x,ch/y,0,0,crop.width,crop.height);
+    const scale = Math.min(3,win.devicePixelRatio || 1);
+    const width = Math.round(w*scale), height = Math.round(h*scale);
+    if (out.width !== width) out.width = width;
+    if (out.height !== height) out.height = height;
+    gl.viewport(0,0,width,height);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,crop);
+    const accent = style.getPropertyValue("--fg-color-accent").trim();
+    const color = /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#cbb6fa";
+    const rgb = [1,3,5].map(i => parseInt(color.slice(i,i+2),16)/255);
+    gl.uniform4f(uniforms.highlight,...rgb,1);
+    gl.uniform1f(uniforms.curve,Math.min(parseFloat(style.borderTopLeftRadius) || 0,w/2,h/2));
+    gl.uniform1f(uniforms.alert,face.hasAttribute("data-fg-alert") ? 1 : 0);
+    gl.uniform2f(uniforms.extent,w,h);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return false;
+    const context = canvas.getContext("2d");
+    if (!context) return false;
+    canvas.width = width;
+    canvas.height = height;
+    context.drawImage(out,0,0);
+    return true;
+  }
+
+  function paint(canvas,image) {
+    let ready = false;
+    try { ready = draw(canvas,image); }
+    catch (e) {
+      // A missing, rejected or cross-origin image uses the CSS backing.
+      if (!(e instanceof Error || e instanceof DOMException)) throw e;
+    }
+    canvas.toggleAttribute("data-fg-painted",ready);
+    return ready;
+  }
+
+  function bind(canvas,image) {
+    states.get(canvas)?.destroy();
+    const win = canvas.ownerDocument.defaultView;
+    const prefers = win.matchMedia(media);
+    let stopped = false;
+    function refresh() { return !stopped && paint(canvas,image); }
+    const size = new win.ResizeObserver(refresh);
+    size.observe(canvas);
+    size.observe(image);
+    const appearance = new win.MutationObserver(refresh);
+    for (let p = canvas.parentElement; p; p = p.parentElement) {
+      appearance.observe(p,{attributes:true,attributeFilter:["data-fg-solid","data-fg-alert"]});
+    }
+    image.addEventListener("load",refresh);
+    image.addEventListener("error",refresh);
+    prefers.addEventListener("change",refresh);
+    win.addEventListener("resize",refresh);
+    function destroy() {
+      if (stopped) return;
+      stopped = true;
+      size.disconnect();
+      appearance.disconnect();
+      image.removeEventListener("load",refresh);
+      image.removeEventListener("error",refresh);
+      prefers.removeEventListener("change",refresh);
+      win.removeEventListener("resize",refresh);
+      canvas.removeAttribute("data-fg-painted");
+      states.delete(canvas);
+    }
+    const handle = Object.freeze({refresh,destroy});
+    states.set(canvas,handle);
+    refresh();
+    return handle;
+  }
+  return Object.freeze({paint,bind});
+});</script>
 <script>
 "use strict";
 // Original contour studies. Interpolate pairs of cubic splines into folds of
@@ -1190,8 +1630,8 @@ function choose(index) {
   currentStudy=index;
   const art=$("#scene");
   paint(art,index);
-  const specimen=$("#sample-art");
-  specimen.getContext("2d").drawImage(art,0,0,specimen.width,specimen.height);
+  for(const specimen of [$("#sample-art"),$("#layout-art")])
+    specimen.getContext("2d").drawImage(art,0,0,specimen.width,specimen.height);
   activePalette = kit.sample(art);
   kit.setPalette(document.body,activePalette);
   all(".studies button").forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
@@ -1333,16 +1773,39 @@ $("#refresh").onclick=()=>readings([[47,56,72],[83,65,73],[14,41,71],[28,54,72]]
 $("#volume").oninput=e=>$(".range output").textContent=e.target.value+"%";
 
 const components = [
-  ["Button",'<button class="fg-button fg-primary">\n  Apply changes\n</button>',
+  ["Button",'<button type="button" class="fg-button fg-primary">\n  Apply changes\n</button>',
    'FG.GlassButton {\n    text: "Apply changes"\n    primary: true\n}',piece=>piece.querySelector("button").onclick=()=>announce("Changes applied in the preview")],
   ["Switch",'<label class="fg-switch">\n  Stay awake\n  <input type="checkbox" role="switch" checked>\n</label>',
    'FG.GlassSwitch {\n    text: "Stay awake"\n    checked: true\n}'],
   ["Input",'<input class="fg-field" type="search"\n  aria-label="Find a widget"\n  placeholder="Find a widget">',
    'FG.GlassField {\n    Accessible.name: "Find a widget"\n    placeholderText: "Find a widget"\n}'],
-  ["Meter",'<label class="fg-meter">\n  Memory <span>54%</span>\n  <progress max="100" value="54">54%</progress>\n</label>',
+  ["Meter",'<label class="fg-meter">\n  <span>Memory</span><span>54%</span>\n  <progress max="100" value="54">54%</progress>\n</label>',
    'FG.GlassMeter {\n    label: "Memory"\n    value: 0.54\n}'],
-  ["Panel",'<section class="fg-glass fg-panel">\n  <h3>Night light</h3>\n  <p>Until sunrise</p>\n</section>',
-   'FG.GlassPanel {\n    width: 280; height: 94\n    Column {\n        x: parent.inset; y: parent.inset\n        Text { text: "Night light"; color: FG.Tokens.colorText }\n        Text { text: "Until sunrise"; color: FG.Tokens.colorMuted }\n    }\n}'],
+  ["Panel",'<section class="fg-glass fg-panel fg-stack">\n  <h3>Night light</h3>\n  <p>Until sunrise</p>\n</section>',
+   `FG.GlassPanel {
+    width: 280
+    height: body.implicitHeight + 2 * inset
+    Column {
+        id: body
+        x: parent.inset
+        y: parent.inset
+        width: parent.width - 2 * x
+        spacing: FG.Tokens.spaceLg
+        Text {
+            text: "Night light"
+            color: FG.Tokens.colorText
+            font.family: FG.Tokens.fontSans
+            font.pixelSize: FG.Tokens.typePanelTitle
+            font.weight: FG.Tokens.weightStrong
+        }
+        Text {
+            text: "Until sunrise"
+            color: FG.Tokens.colorMuted
+            font.family: FG.Tokens.fontSans
+            font.pixelSize: FG.Tokens.typeBody
+        }
+    }
+}`],
   ["Bar",'<div class="fg-glass fg-bar">\n  <span>Mon 28 Dec · 9:30 PM</span>\n</div>',
    'FG.GlassPanel {\n    width: 200\n    capsule: true\n    Text {\n        anchors.centerIn: parent\n        color: FG.Tokens.colorText\n        text: "Mon 28 Dec · 9:30 PM"\n    }\n}']
 ];
@@ -1350,7 +1813,7 @@ let selected=0,language="web";
 function render() {
   const [name,web,qml,wire]=components[selected];
   const piece=$("#piece");
-  piece.className=name==="Bar"?"fg-glass fg-bar":"fg-glass fg-panel";
+  piece.className=name==="Bar"?"fg-glass fg-bar":"fg-glass fg-panel fg-stack";
   piece.innerHTML=web;
   if (["Panel","Bar"].includes(name)) piece.replaceChildren(...piece.firstElementChild.children);
   if(wire) wire(piece);
@@ -1391,20 +1854,29 @@ async function copy(text) {
   }
   announce("Copied");
 }
-$("#copy").onclick=()=>copy($("#code").textContent);
+$("#copy-snippet").onclick=()=>copy($("#code").textContent);
 const unitNames={px:"px",ms:"ms"};
 Object.keys(tokens.tokens).forEach(k=>{
   const name=k==="ease"?"Easing":k==="alpha"?"Opacity":k[0].toUpperCase()+k.substring(1);
   $("#group").add(new Option(name,k));
 });
+let naming="css";
+all("[data-naming]").forEach(b=>b.onclick=()=>{
+  naming=b.dataset.naming;
+  all("[data-naming]").forEach(option=>option.setAttribute("aria-pressed",option===b));
+  drawTokens();
+});
 function drawTokens() {
-  const group=$("#group").value, query=$("#token-query").value.trim().toLowerCase();
+  const category=$("#group").value, query=$("#token-query").value.trim().toLowerCase();
   $("#token-list").replaceChildren();
-  for(const [k,v] of Object.entries(tokens.tokens[group])) {
+  const groups=category==="all" ? Object.keys(tokens.tokens) : [category];
+  for(const group of groups) for(const [k,v] of Object.entries(tokens.tokens[group])) {
     const key=group+k[0].toUpperCase()+k.slice(1);
     const css="--fg-"+key.replace(/[A-Z]/g,c=>"-"+c.toLowerCase());
     const display=Array.isArray(v)?"cubic-bezier("+v.join(", ")+")":v+(unitNames[tokens.units[group]]||"");
-    if(!(key+css+display).toLowerCase().includes(query))continue;
+    const alias="FG.Tokens."+key, variable="var("+css+")";
+    const expression=naming==="css"?variable:alias;
+    if(![group+"."+k,variable,alias,display].some(s=>s.toLowerCase().includes(query)))continue;
     const row=document.createElement("div");
     row.className="token";
     const sample=document.createElement("span");
@@ -1414,19 +1886,20 @@ function drawTokens() {
     else sample.textContent=group==="font"?"Aa":group==="ease"?"↗":v;
     const spec=document.createElement("span");
     const label=document.createElement("code");
-    label.textContent=css;
+    label.textContent=naming==="css"?css:alias;
     const value=document.createElement("small");
-    value.textContent=display;
+    value.textContent=group+"."+k+" · "+display;
     spec.append(label,value);
     const button=document.createElement("button");
     button.className="copy"; button.innerHTML='<svg aria-hidden="true"><use href="#copy"/></svg>';
-    button.setAttribute("aria-label","Copy "+css);
-    button.title="Copy "+css;
-    button.onclick=()=>copy("var("+css+")");
+    button.setAttribute("aria-label","Copy "+expression);
+    button.title="Copy "+expression;
+    button.onclick=()=>copy(expression);
     row.append(sample,spec,button);
     $("#token-list").append(row);
   }
-  if (!$("#token-list").childElementCount) $("#token-list").textContent="No matches in this category.";
+  const count=$("#token-list").childElementCount;
+  $("#token-count").textContent=count?count+(count===1?" token":" tokens"):"No matching tokens. Try another name, value or category.";
 }
 $("#group").onchange=drawTokens;
 $("#token-query").oninput=drawTokens;
@@ -1439,6 +1912,116 @@ function save(object,name) {
 }
 $("#palette").onclick=()=>save(activePalette,"fibly-"+studies[currentStudy].name.toLowerCase()+".json");
 $("#json").onclick=()=>save(tokens,"tokens.json");
+
+// Show actual layout measurements, including the half pixels of odd widths.
+function bindLayout() {
+  const stage=$("#layout-stage"), sizing=$("#layout-width"), preview=$("#layout-window");
+  const grouping=$("#layout-panel"), actions=$("#layout-actions"), space=$("#spacing");
+  let preferredWidth=Number(sizing.value);
+  function showLayout() {
+    if (!space.open || !stage.clientWidth) return;
+    const max=Math.min(440,stage.clientWidth);
+    sizing.min=Math.min(260,max);
+    sizing.max=max;
+    sizing.value=Math.min(preferredWidth,max);
+    sizing.setAttribute("aria-valuetext",sizing.value+" pixels");
+    preview.style.width=sizing.value+"px";
+    preview.toggleAttribute("data-guides",$("#layout-guides").checked);
+    grouping.dir=$("#layout-rtl").checked?"rtl":"ltr";
+    const box=node=>node.getBoundingClientRect();
+    const outer=box(grouping), inner=box(actions);
+    const [first,last]=[...actions.children].map(box);
+    const num=n=>Math.round(n*100)/100;
+    const pair=(a,b)=>num(a)+" + "+num(b)+" px";
+    $("#layout-value").textContent=sizing.value+" px";
+    $("#measure-panel").textContent=num(outer.width)+" px";
+    $("#measure-content").textContent=num(inner.width)+" px";
+    $("#measure-insets").textContent=pair(inner.left-outer.left,outer.right-inner.right);
+    $("#measure-gap").textContent=num(inner.width-first.width-last.width)+" px";
+    $("#measure-actions").textContent=pair(first.width,last.width);
+  }
+  space.ontoggle=showLayout;
+  sizing.oninput=()=>{ preferredWidth=Number(sizing.value); showLayout(); };
+  $("#layout-guides").onchange=$("#layout-rtl").onchange=showLayout;
+  new ResizeObserver(showLayout).observe(stage);
+  function setLevel(dim) {
+    const level=dim?55:100;
+    $("#layout-level").textContent=level+"%";
+    const meter=$("#layout-panel progress");
+    meter.value=level;
+    meter.textContent=level+"%";
+  }
+  $("#layout-dim").onchange=e=>setLevel(e.target.checked);
+  grouping.onsubmit=e=>{
+    e.preventDefault();
+    $("#layout-art").style.opacity=$("#layout-dim").checked?".55":"1";
+    announce("Display preview updated");
+  };
+  grouping.onreset=()=>{
+    setLevel(false);
+    $("#layout-art").style.opacity="1";
+    announce("Display preview reset");
+  };
+}
+bindLayout();
+
+// Exercise the same image-only material as the native field.
+const lensStage = $("#lens-stage"), lensFace = $("#next-scene");
+const lensImage = $("#glass-image"), lensArt = $("#lens-art");
+let sceneNumber = 0;
+function describeLens() {
+  const painted=lensImage.hasAttribute("data-fg-painted");
+  const solid=lensFace.closest("[data-fg-solid]") ||
+    matchMedia("(forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce)").matches;
+  $("#lens-finish").textContent=solid?"Solid":painted?"Image refraction":"Tint fallback";
+  $("#lens-size").textContent=lensFace.offsetWidth+" × "+lensFace.offsetHeight+" px";
+  $("#lens-radius").textContent=getComputedStyle(lensFace).borderTopLeftRadius.replace("px"," px");
+  $("#lens-bend").textContent=painted && !solid ? "Up to "+tokens.tokens.size.lensBend+" px" : "Off";
+  $("#lens-note").textContent=solid ? "A solid base keeps labels clear when transparency is reduced." :
+    painted ? "Only the wallpaper bends. Text and icons stay sharp on their own layer." :
+    "This browser is using a tinted backing. Image refraction needs WebGL 2 and an accessible image.";
+}
+function changeScene() {
+  if(sceneNumber<studies.length) {
+    paint(lensArt,sceneNumber);
+    $("#lens-name").textContent=studies[sceneNumber].name;
+  } else {
+    const ctx=lensArt.getContext("2d");
+    ctx.fillStyle="#071830";
+    ctx.fillRect(0,0,lensArt.width,lensArt.height);
+    ctx.save();
+    ctx.transform(1,0,.5,1,0,0);
+    for (let x=-600;x<1500;x+=205) {
+      ctx.fillStyle="#fff9f7";
+      ctx.fillRect(x,0,93,lensArt.height);
+      ctx.fillStyle="#d75b87";
+      ctx.fillRect(x+93,0,14,lensArt.height);
+    }
+    ctx.restore();
+    $("#lens-name").textContent="Stripes";
+  }
+  kit.setPalette(lensStage,kit.sample(lensArt));
+}
+changeScene();
+const lens = FiblyLens.bind(lensImage,lensArt);
+function updateLens() { lens.refresh(); describeLens(); }
+lensFace.onclick=()=>{
+  sceneNumber=(sceneNumber+1)%(studies.length+1);
+  changeScene();
+  updateLens();
+};
+all("[data-material]").forEach(button=>button.onclick=()=>{
+  for (const option of all("[data-material]")) option.setAttribute("aria-pressed",option===button);
+  const mode=button.dataset.material;
+  lensFace.toggleAttribute("data-fg-alert",mode==="alert");
+  lensFace.toggleAttribute("data-fg-solid",mode==="solid");
+  lensFace.querySelector("span").textContent=mode==="alert"?"Try another scene":"Next scene";
+  updateLens();
+});
+new ResizeObserver(describeLens).observe(lensFace);
+new MutationObserver(describeLens).observe(lensImage,{attributes:true,attributeFilter:["data-fg-painted"]});
+new MutationObserver(describeLens).observe(document.body,{attributes:true,attributeFilter:["data-fg-solid"]});
+describeLens();
 </script>
 </body>
 </html>

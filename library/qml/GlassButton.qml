@@ -49,6 +49,19 @@ T.Button {
             NumberAnimation { duration: control.down ? Tokens.motionPress : Tokens.motionRelease }
         }
         Behavior on color { enabled: !control.reducedMotion; ColorAnimation { duration: Tokens.motionHover } }
+        // A separate mark keeps the toggle legible even when high contrast
+        // gives the checked and unchecked faces the same background.
+        Rectangle {
+            objectName: "checkedMarker"
+            visible: control.checked
+            width: 3
+            height: Math.min(16, Math.max(0, parent.height - 12))
+            radius: width / 2
+            x: control.mirrored ? parent.width - width - 5 : 5
+            anchors.verticalCenter: parent.verticalCenter
+            color: control.primary ? Tokens.colorOnAccent
+                : control.highContrast ? Tokens.colorText : control.accent
+        }
         Rectangle {
             anchors.fill: parent
             anchors.margins: -4

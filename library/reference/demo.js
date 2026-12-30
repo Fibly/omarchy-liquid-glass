@@ -21,8 +21,8 @@ function choose(index) {
   currentStudy=index;
   const art=$("#scene");
   paint(art,index);
-  const specimen=$("#sample-art");
-  specimen.getContext("2d").drawImage(art,0,0,specimen.width,specimen.height);
+  for(const specimen of [$("#sample-art"),$("#layout-art")])
+    specimen.getContext("2d").drawImage(art,0,0,specimen.width,specimen.height);
   activePalette = kit.sample(art);
   kit.setPalette(document.body,activePalette);
   all(".studies button").forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
@@ -164,16 +164,39 @@ $("#refresh").onclick=()=>readings([[47,56,72],[83,65,73],[14,41,71],[28,54,72]]
 $("#volume").oninput=e=>$(".range output").textContent=e.target.value+"%";
 
 const components = [
-  ["Button",'<button class="fg-button fg-primary">\n  Apply changes\n</button>',
+  ["Button",'<button type="button" class="fg-button fg-primary">\n  Apply changes\n</button>',
    'FG.GlassButton {\n    text: "Apply changes"\n    primary: true\n}',piece=>piece.querySelector("button").onclick=()=>announce("Changes applied in the preview")],
   ["Switch",'<label class="fg-switch">\n  Stay awake\n  <input type="checkbox" role="switch" checked>\n</label>',
    'FG.GlassSwitch {\n    text: "Stay awake"\n    checked: true\n}'],
   ["Input",'<input class="fg-field" type="search"\n  aria-label="Find a widget"\n  placeholder="Find a widget">',
    'FG.GlassField {\n    Accessible.name: "Find a widget"\n    placeholderText: "Find a widget"\n}'],
-  ["Meter",'<label class="fg-meter">\n  Memory <span>54%</span>\n  <progress max="100" value="54">54%</progress>\n</label>',
+  ["Meter",'<label class="fg-meter">\n  <span>Memory</span><span>54%</span>\n  <progress max="100" value="54">54%</progress>\n</label>',
    'FG.GlassMeter {\n    label: "Memory"\n    value: 0.54\n}'],
-  ["Panel",'<section class="fg-glass fg-panel">\n  <h3>Night light</h3>\n  <p>Until sunrise</p>\n</section>',
-   'FG.GlassPanel {\n    width: 280; height: 94\n    Column {\n        x: parent.inset; y: parent.inset\n        Text { text: "Night light"; color: FG.Tokens.colorText }\n        Text { text: "Until sunrise"; color: FG.Tokens.colorMuted }\n    }\n}'],
+  ["Panel",'<section class="fg-glass fg-panel fg-stack">\n  <h3>Night light</h3>\n  <p>Until sunrise</p>\n</section>',
+   `FG.GlassPanel {
+    width: 280
+    height: body.implicitHeight + 2 * inset
+    Column {
+        id: body
+        x: parent.inset
+        y: parent.inset
+        width: parent.width - 2 * x
+        spacing: FG.Tokens.spaceLg
+        Text {
+            text: "Night light"
+            color: FG.Tokens.colorText
+            font.family: FG.Tokens.fontSans
+            font.pixelSize: FG.Tokens.typePanelTitle
+            font.weight: FG.Tokens.weightStrong
+        }
+        Text {
+            text: "Until sunrise"
+            color: FG.Tokens.colorMuted
+            font.family: FG.Tokens.fontSans
+            font.pixelSize: FG.Tokens.typeBody
+        }
+    }
+}`],
   ["Bar",'<div class="fg-glass fg-bar">\n  <span>Mon 28 Dec · 9:30 PM</span>\n</div>',
    'FG.GlassPanel {\n    width: 200\n    capsule: true\n    Text {\n        anchors.centerIn: parent\n        color: FG.Tokens.colorText\n        text: "Mon 28 Dec · 9:30 PM"\n    }\n}']
 ];
@@ -181,7 +204,7 @@ let selected=0,language="web";
 function render() {
   const [name,web,qml,wire]=components[selected];
   const piece=$("#piece");
-  piece.className=name==="Bar"?"fg-glass fg-bar":"fg-glass fg-panel";
+  piece.className=name==="Bar"?"fg-glass fg-bar":"fg-glass fg-panel fg-stack";
   piece.innerHTML=web;
   if (["Panel","Bar"].includes(name)) piece.replaceChildren(...piece.firstElementChild.children);
   if(wire) wire(piece);
@@ -222,20 +245,29 @@ async function copy(text) {
   }
   announce("Copied");
 }
-$("#copy").onclick=()=>copy($("#code").textContent);
+$("#copy-snippet").onclick=()=>copy($("#code").textContent);
 const unitNames={px:"px",ms:"ms"};
 Object.keys(tokens.tokens).forEach(k=>{
   const name=k==="ease"?"Easing":k==="alpha"?"Opacity":k[0].toUpperCase()+k.substring(1);
   $("#group").add(new Option(name,k));
 });
+let naming="css";
+all("[data-naming]").forEach(b=>b.onclick=()=>{
+  naming=b.dataset.naming;
+  all("[data-naming]").forEach(option=>option.setAttribute("aria-pressed",option===b));
+  drawTokens();
+});
 function drawTokens() {
-  const group=$("#group").value, query=$("#token-query").value.trim().toLowerCase();
+  const category=$("#group").value, query=$("#token-query").value.trim().toLowerCase();
   $("#token-list").replaceChildren();
-  for(const [k,v] of Object.entries(tokens.tokens[group])) {
+  const groups=category==="all" ? Object.keys(tokens.tokens) : [category];
+  for(const group of groups) for(const [k,v] of Object.entries(tokens.tokens[group])) {
     const key=group+k[0].toUpperCase()+k.slice(1);
     const css="--fg-"+key.replace(/[A-Z]/g,c=>"-"+c.toLowerCase());
     const display=Array.isArray(v)?"cubic-bezier("+v.join(", ")+")":v+(unitNames[tokens.units[group]]||"");
-    if(!(key+css+display).toLowerCase().includes(query))continue;
+    const alias="FG.Tokens."+key, variable="var("+css+")";
+    const expression=naming==="css"?variable:alias;
+    if(![group+"."+k,variable,alias,display].some(s=>s.toLowerCase().includes(query)))continue;
     const row=document.createElement("div");
     row.className="token";
     const sample=document.createElement("span");
@@ -245,19 +277,20 @@ function drawTokens() {
     else sample.textContent=group==="font"?"Aa":group==="ease"?"↗":v;
     const spec=document.createElement("span");
     const label=document.createElement("code");
-    label.textContent=css;
+    label.textContent=naming==="css"?css:alias;
     const value=document.createElement("small");
-    value.textContent=display;
+    value.textContent=group+"."+k+" · "+display;
     spec.append(label,value);
     const button=document.createElement("button");
     button.className="copy"; button.innerHTML='<svg aria-hidden="true"><use href="#copy"/></svg>';
-    button.setAttribute("aria-label","Copy "+css);
-    button.title="Copy "+css;
-    button.onclick=()=>copy("var("+css+")");
+    button.setAttribute("aria-label","Copy "+expression);
+    button.title="Copy "+expression;
+    button.onclick=()=>copy(expression);
     row.append(sample,spec,button);
     $("#token-list").append(row);
   }
-  if (!$("#token-list").childElementCount) $("#token-list").textContent="No matches in this category.";
+  const count=$("#token-list").childElementCount;
+  $("#token-count").textContent=count?count+(count===1?" token":" tokens"):"No matching tokens. Try another name, value or category.";
 }
 $("#group").onchange=drawTokens;
 $("#token-query").oninput=drawTokens;
@@ -270,3 +303,113 @@ function save(object,name) {
 }
 $("#palette").onclick=()=>save(activePalette,"fibly-"+studies[currentStudy].name.toLowerCase()+".json");
 $("#json").onclick=()=>save(tokens,"tokens.json");
+
+// Show actual layout measurements, including the half pixels of odd widths.
+function bindLayout() {
+  const stage=$("#layout-stage"), sizing=$("#layout-width"), preview=$("#layout-window");
+  const grouping=$("#layout-panel"), actions=$("#layout-actions"), space=$("#spacing");
+  let preferredWidth=Number(sizing.value);
+  function showLayout() {
+    if (!space.open || !stage.clientWidth) return;
+    const max=Math.min(440,stage.clientWidth);
+    sizing.min=Math.min(260,max);
+    sizing.max=max;
+    sizing.value=Math.min(preferredWidth,max);
+    sizing.setAttribute("aria-valuetext",sizing.value+" pixels");
+    preview.style.width=sizing.value+"px";
+    preview.toggleAttribute("data-guides",$("#layout-guides").checked);
+    grouping.dir=$("#layout-rtl").checked?"rtl":"ltr";
+    const box=node=>node.getBoundingClientRect();
+    const outer=box(grouping), inner=box(actions);
+    const [first,last]=[...actions.children].map(box);
+    const num=n=>Math.round(n*100)/100;
+    const pair=(a,b)=>num(a)+" + "+num(b)+" px";
+    $("#layout-value").textContent=sizing.value+" px";
+    $("#measure-panel").textContent=num(outer.width)+" px";
+    $("#measure-content").textContent=num(inner.width)+" px";
+    $("#measure-insets").textContent=pair(inner.left-outer.left,outer.right-inner.right);
+    $("#measure-gap").textContent=num(inner.width-first.width-last.width)+" px";
+    $("#measure-actions").textContent=pair(first.width,last.width);
+  }
+  space.ontoggle=showLayout;
+  sizing.oninput=()=>{ preferredWidth=Number(sizing.value); showLayout(); };
+  $("#layout-guides").onchange=$("#layout-rtl").onchange=showLayout;
+  new ResizeObserver(showLayout).observe(stage);
+  function setLevel(dim) {
+    const level=dim?55:100;
+    $("#layout-level").textContent=level+"%";
+    const meter=$("#layout-panel progress");
+    meter.value=level;
+    meter.textContent=level+"%";
+  }
+  $("#layout-dim").onchange=e=>setLevel(e.target.checked);
+  grouping.onsubmit=e=>{
+    e.preventDefault();
+    $("#layout-art").style.opacity=$("#layout-dim").checked?".55":"1";
+    announce("Display preview updated");
+  };
+  grouping.onreset=()=>{
+    setLevel(false);
+    $("#layout-art").style.opacity="1";
+    announce("Display preview reset");
+  };
+}
+bindLayout();
+
+// Exercise the same image-only material as the native field.
+const lensStage = $("#lens-stage"), lensFace = $("#next-scene");
+const lensImage = $("#glass-image"), lensArt = $("#lens-art");
+let sceneNumber = 0;
+function describeLens() {
+  const painted=lensImage.hasAttribute("data-fg-painted");
+  const solid=lensFace.closest("[data-fg-solid]") ||
+    matchMedia("(forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce)").matches;
+  $("#lens-finish").textContent=solid?"Solid":painted?"Image refraction":"Tint fallback";
+  $("#lens-size").textContent=lensFace.offsetWidth+" × "+lensFace.offsetHeight+" px";
+  $("#lens-radius").textContent=getComputedStyle(lensFace).borderTopLeftRadius.replace("px"," px");
+  $("#lens-bend").textContent=painted && !solid ? "Up to "+tokens.tokens.size.lensBend+" px" : "Off";
+  $("#lens-note").textContent=solid ? "A solid base keeps labels clear when transparency is reduced." :
+    painted ? "Only the wallpaper bends. Text and icons stay sharp on their own layer." :
+    "This browser is using a tinted backing. Image refraction needs WebGL 2 and an accessible image.";
+}
+function changeScene() {
+  if(sceneNumber<studies.length) {
+    paint(lensArt,sceneNumber);
+    $("#lens-name").textContent=studies[sceneNumber].name;
+  } else {
+    const ctx=lensArt.getContext("2d");
+    ctx.fillStyle="#071830";
+    ctx.fillRect(0,0,lensArt.width,lensArt.height);
+    ctx.save();
+    ctx.transform(1,0,.5,1,0,0);
+    for (let x=-600;x<1500;x+=205) {
+      ctx.fillStyle="#fff9f7";
+      ctx.fillRect(x,0,93,lensArt.height);
+      ctx.fillStyle="#d75b87";
+      ctx.fillRect(x+93,0,14,lensArt.height);
+    }
+    ctx.restore();
+    $("#lens-name").textContent="Stripes";
+  }
+  kit.setPalette(lensStage,kit.sample(lensArt));
+}
+changeScene();
+const lens = FiblyLens.bind(lensImage,lensArt);
+function updateLens() { lens.refresh(); describeLens(); }
+lensFace.onclick=()=>{
+  sceneNumber=(sceneNumber+1)%(studies.length+1);
+  changeScene();
+  updateLens();
+};
+all("[data-material]").forEach(button=>button.onclick=()=>{
+  for (const option of all("[data-material]")) option.setAttribute("aria-pressed",option===button);
+  const mode=button.dataset.material;
+  lensFace.toggleAttribute("data-fg-alert",mode==="alert");
+  lensFace.toggleAttribute("data-fg-solid",mode==="solid");
+  lensFace.querySelector("span").textContent=mode==="alert"?"Try another scene":"Next scene";
+  updateLens();
+});
+new ResizeObserver(describeLens).observe(lensFace);
+new MutationObserver(describeLens).observe(lensImage,{attributes:true,attributeFilter:["data-fg-painted"]});
+new MutationObserver(describeLens).observe(document.body,{attributes:true,attributeFilter:["data-fg-solid"]});
+describeLens();

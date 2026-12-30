@@ -1,12 +1,14 @@
 # Fibly Liquid Glass
 
+**Kit 1.1** · [Layout, type and handoff](PATTERNS.md) · [Component reference](COMPONENTS.md) · [Wallpaper optics](MATERIAL.md) · [Version changes](../CHANGELOG.md)
+
 Open the [interactive reference](../examples/index.html) directly in a browser. Switch from Iris to Dawn. The ink behind the clock should get darker while the text stays light. Move the pointer across the launcher. A narrow reflection follows the pointer and the search field stays still.
 
 Choose the three small meters beside the battery, then select **Refresh sample**. Each miniature bar follows the corresponding reading. The percentages stay on one vertical axis while the details change. Use Escape to return to the launcher.
 
 In the launcher, type a name, use the arrow keys to browse matches and press Enter to open one. Select **Focus** for a sample reminder. Hover over it to pause the clockwise edge or press Escape to dismiss it.
 
-This guide describes the Fibly desktop and the portable controls in [omarchy-liquid-glass](../library/). The desktop uses compositor refraction. The web library approximates it with backdrop blur and light. Qt Quick draws the optical layers and leaves backdrop capture to the host. All three share the same visual priorities.
+This guide describes the Fibly desktop and the portable controls in [omarchy-liquid-glass](../library/). Desktop panels use compositor refraction. Ordinary web panels combine backdrop blur with surface light. Qt Quick panels rely on the host for backdrop blur. For a standalone control on a known image, the web and Qt kits share a wallpaper lens shader. All three share the same visual priorities.
 
 1. **Protect the task.** Set the text, reading order and hit areas before tuning transparency.
 2. **Keep one surface per group.** The horizontal bar uses three capsules when space allows and one continuous strip on narrow displays. A settings panel has one outer pane, quiet rows and one primary action. Keep the gaps between surfaces clear.
@@ -36,6 +38,8 @@ The [source tokens](../library/tokens.json) are grouped by purpose. Each group h
 | `motion.enter` | `var(--fg-motion-enter)` | `FG.Tokens.motionEnter` |
 | `ease.settle` | `var(--fg-ease-settle)` | `FG.Tokens.easeSettle` |
 
+Use [Design tokens in the interactive reference](../examples/index.html#tokens) to map names. Choose **All categories**, search for `space.panel`, then copy the CSS or Qt Quick expression. The search also understands the expressions in the table. **Palette** exports the colors sampled from the main preview. **All tokens** exports the versioned defaults in the original JSON structure. Treat the sampled colors as an override in your app.
+
 ### Web
 
 Copy [library/web](../library/web/) into the app or install that local directory through your package manager. For example, run `npm install ./library/web` from a project containing this checkout's library directory. Link both stylesheets in order. This example assumes the app serves them from a sibling `web` directory.
@@ -44,14 +48,15 @@ Copy [library/web](../library/web/) into the app or install that local directory
 <link rel="stylesheet" href="web/tokens.css">
 <link rel="stylesheet" href="web/glass.css">
 
-<section class="fg-glass fg-panel" aria-labelledby="power-title">
+<section class="fg-glass fg-panel fg-stack" aria-labelledby="power-title"
+         style="width: min(100%, var(--fg-size-resource-panel))">
   <h2 id="power-title">Power</h2>
   <label class="fg-switch">
     Stay awake
     <input type="checkbox" role="switch">
   </label>
   <label class="fg-meter">
-    Battery <span>76%</span>
+    <span>Battery</span><span>76%</span>
     <progress max="100" value="76">76%</progress>
   </label>
   <button type="button" class="fg-button fg-primary">Apply</button>
@@ -65,17 +70,18 @@ Copy [library/web](../library/web/) into the app or install that local directory
 </script>
 ```
 
-Use CSS Grid or Flexbox in the host for the content layout. Set 12–16 px between rows. The example uses native controls and leaves domain actions to the host. Keep explicit labels on search fields. Set `type="button"` on actions inside forms unless they submit.
+The example caps the face at 366 px. `fg-panel` supplies 18 px insets. The `fg-stack` grid adds 16 px between children, clears default heading and paragraph margins and stretches the switch across the column. At full size the switch track, meter and action align 348 px from the leading edge. In a custom layout, leave 12–16 px between rows. Wire the action to the host's settings. Keep explicit labels on search fields. Set `type="button"` on actions inside forms unless they submit.
 
 | Role | Classes or markup | Behavior |
 | --- | --- | --- |
 | Surface | `fg-glass` with `fg-panel`, `fg-bar`, `fg-launcher` or `fg-toast` | Adds one rim and a backdrop where supported |
+| Content column | `fg-stack` on the panel or a nested group | One grid column with 16 px gaps. Adds no surface, padding or border |
 | Workspaces | Add `fg-workspaces` to a bar with numbered buttons | Use `aria-pressed` for the active workspace and `data-fg-occupied` for each workspace with windows |
 | Action | `fg-button`, optional `fg-primary` | Use `disabled` and `aria-pressed` for true toggle buttons |
 | List item | `fg-row` on a button or link | Mark the current item with `aria-current="true"` |
 | Text input | `fg-field` | Pair `aria-invalid="true"` with a visible explanation |
 | Switch | `label.fg-switch` with a checkbox | Checked position and color communicate state |
-| Meter | `label.fg-meter` with a value span and progress element | Update visible numbers and progress together |
+| Meter | `label.fg-meter` with label and value spans, then a progress element | Update visible numbers and progress together |
 
 For a compact reading, put optional units or context inside the first span. The detail shortens first when space is limited.
 
@@ -125,7 +131,7 @@ These attributes use presence. Remove the attribute to switch a mode off. CSS al
 
 ### Qt Quick
 
-Copy the entire [qml directory](../library/qml/), including `qmldir` and `Tokens.qml`. This example lives beside the directory. Use Qt 6.8 or newer with Qt Quick, Qt Quick Shapes and Qt Quick Templates. The package works independently of Quickshell.
+Copy the entire [qml directory](../library/qml/), including `qmldir` and `Tokens.qml`. This example lives beside the directory. Use Qt 6.8 or newer with Qt Quick, Qt Quick Shapes and Qt Quick Templates for the base controls. The optional [wallpaper lens](MATERIAL.md#qt-quick) imports Qt Quick 6.11 and ships a shader built with Qt Shader Tools 6.12.1. The package works independently of Quickshell.
 
 ```qml
 import QtQuick
@@ -247,6 +253,14 @@ For an ordinary website, use the bundled tokens or sample artwork the page alrea
 
 Lavender Afterglow is the fallback. Use `#191822` under controls, `#120f19` in deep shadows, `#f8f8fb` for text and `#cbb6fa` for the primary action. Use `#191329` lettering on a filled accent. Keep danger, warning, success and information colors stable. Include a word or a symbol with each status.
 
+| Color roles | Use | What may vary |
+| --- | --- | --- |
+| `base`, `deep`, `surface`, `raised` | Outer tint, depth, quiet content and raised controls | The sampler changes base and deep. Use the two static roles for predictable opaque fallback layers |
+| `text`, `muted`, `onAccent` | Primary text, descriptions, foreground of a filled action | Check contrast again when the active palette or backdrop changes |
+| `accent`, `selected`, `focus` | Current action, selection and keyboard focus | Let the accent follow the image. Keep a shape or outline so those states remain distinct when their colors are close |
+| `glow`, `rim`, `reflection`, `flash`, `ice` | Material light and edge highlights | Use these in small amounts on the paint layer. Reserve saturated light for the edge and active detail |
+| `success`, `warning`, `danger`, `info` | Meaningful status | Keep the meaning stable across wallpapers. Pair the status with a label, shape or icon |
+
 The desktop samples a 156 × 104 frame in OKLab. A broad hue vote sets the body. A separate chroma-weighted vote selects a vivid highlight. A small red object in a largely blue landscape can light the focus line without turning the panel red. Reduce out-of-gamut chroma at fixed lightness and hue. With gray art, keep a faint cool tint. The web sampler uses the same two votes with one whole-image brightness flag. It is an approximation of the position-sensitive desktop sampler.
 
 | Surface | Starting alpha | Treatment |
@@ -254,8 +268,12 @@ The desktop samples a 156 × 104 frame in OKLab. A broad hue vote sets the body.
 | Desktop bar | .61 | Add up to .06 using the local 90th percentile of lightness |
 | Desktop launcher | .57 | Raise to .688 for detailed results, with .07 extra at the bottom |
 | Popup / alert | .58 / .61 | Layer over the optical backing |
-| Tooltip / sensitive prompt | .76 / .84 | Favor a calm, dark reading area |
+| Tooltip / desktop authorization panel | .76 / .84 | These panels can cover arbitrary application content |
+| Nested text field | .23 | The panel already supplies the backing |
+| Standalone wallpaper lens | Adaptive | Sample the raw image once. Use .23 extra ink on verified tinted art or .66 for a raw-image fallback |
 | Portable panel | .72 | Raise to .88 against bright art or 1 for a solid mode |
+
+Use one tint per surface. Overlaying an .80 field on a .76 veil leaves just 4.8% of the original image. Check that the field shows the local hue and luminance change as well as a legible prompt. The [material recipe](MATERIAL.md#optical-anatomy) explains when to replace the backing with a sampled lens.
 
 These are starting values. Measure the rendered text against the composited background. Aim for at least 4.5 to 1 for body text and 3 to 1 for large text and meaningful graphics. Increase density before changing text hue. Try local bright patches as well as white, black and fine stripes. A valid pair of token colors alone cannot guarantee contrast over an arbitrary photograph.
 
@@ -271,7 +289,8 @@ Draw the face and both edges from the same rounded contour. Inset its bounding b
 * The desktop launcher has a 1.35 px pearl edge. The first inner band ends at 3.25 px. A much dimmer one ends at 6 px. Keep the clear center available for type.
 * For hover, constrain the bright spot to the upper edge. The desktop launcher starts near 16% of the width. Track horizontally over 125 ms. Fade light in over 165 ms and out over 330 ms.
 * The Omarchy acrylic profile uses size 6, two passes, brightness .88, contrast 1.02, noise .0015, vibrancy .32, refraction 20, bulb 14, clarity .09 and aberration .06. The client popup alpha threshold of .60 excludes translucent menu shadows. Use these settings only in the matching compositor.
-* On the web, approximate that treatment with 22 px backdrop blur, 132% saturation, 88% brightness and 102% contrast. Keep descendants sharp. Avoid applying blur to overlapping ancestors. In GTK or another client without reliable backdrop capture, use an opaque tinted body and a fine inset edge.
+* For an image-backed control, use [GlassLens or FiblyLens](MATERIAL.md). Both read the same shader calculation. The optical content belongs behind the control. Test the solid and missing-image paths as well as the refracted one.
+* For an ordinary panel on the web, approximate that treatment with 22 px backdrop blur, 132% saturation, 88% brightness and 102% contrast. Keep descendants sharp. Avoid applying blur to overlapping ancestors. In GTK or another client without reliable backdrop capture, use an opaque tinted body and a fine inset edge.
 
 ### Geometry and type
 
@@ -307,7 +326,7 @@ In a layout editor, indent grouped children by one step. Keep the grip, label, d
 | Pressed | .22 | Brief scale to .97 |
 | Disabled | .55 overall | Native disabled behavior and an explanation where useful |
 
-Use the state values for quiet controls. A solid primary action keeps dark lettering. A checked switch changes thumb position. A temporary alert traces its lifetime clockwise from the upper-left tangent and pauses on hover. When motion is reduced, keep expiration behavior and show a static edge.
+Use the state values as starting points for quiet desktop controls. Portable controls adapt to the toolkit. A focused web control has a light 2 px outline separated by a dark 3 px backing. On a wallpaper lens this backing appears only with keyboard focus. Qt fields keep the caret and error outline visible together. A focused invalid or high-contrast Qt field adds a short inner mark. The selected marker uses dark ink on a primary fill and mirrors to the leading edge. A solid primary action keeps dark lettering. A checked switch changes thumb position. A temporary alert traces its lifetime clockwise from the upper-left tangent and pauses on hover. When motion is reduced, keep expiration behavior and show a static edge.
 
 Entry starts at .97 scale and settles in 156 ms using `cubic-bezier(.18,.8,.26,1)`. Exit takes 96 ms using `cubic-bezier(.38,0,.68,.94)`. The launcher uses a smaller .988 scale change. Press and release take 58 and 92 ms. Use 245 ms for repeated meter changes. Reverse from the current value on interruption. Keep focus and reading position stable when a panel changes height.
 
@@ -322,6 +341,8 @@ Use the [Files window](../components/files/FilesWindow.qml) as a reference for a
 For [rows and tiles](../components/files/FilesHighlight.qml), ease the pointer highlight only. Move keyboard focus and drag feedback immediately so a recycled delegate cannot leave a selection behind. Reserve a second signal, such as a small side marker or a stronger outline, for selection. A [dialog](../components/files/FilesSheet.qml) covering text needs a denser face. Files uses 97.5% and one continuous rim. Dim every disabled region, including the sidebar and header. Leave an interactive sibling pane undimmed.
 
 For [a clock over a photo](../components/plugins/fibly.lock/LockClock.qml), tint the wallpaper before blur. Preserve the silhouette of the image. Center tabular digits on their own axis and align the smaller day period to their baseline. Check both marker positions, a 24-hour time, a wide translated date and a white background. Place status text over the same controlled tint. Keep the clock passive so the native field owns focus.
+
+Use the [worked responsive layout](PATTERNS.md#build-the-grid-from-the-content-edges) to check the content edges and focus clearance. Follow the [focus and dismissal patterns](PATTERNS.md#plan-the-interaction-before-the-animation) and [guidance for labels and feedback](PATTERNS.md#write-labels-and-feedback). See the [component reference](COMPONENTS.md) for state combinations and cleanup.
 
 ## Production checks
 
@@ -346,12 +367,14 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software qml6 library/tests/Smoke.qml
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software qmltestrunner -input library/tests/tst_Focus.qml
 python3 library/tests/native.py
 python3 library/tests/browser.py
+python3 library/tests/browser.py --webgl
+python3 tests/lens.py
 ```
 
-The builder requires only Python 3's standard library. It writes `web/tokens.css`, `qml/Tokens.qml` beneath `library` and the single-file reference. The Node tests cover palette guards, two-color selection, brightness, fallback contrast, reduced motion and countdown behavior. The QML smoke test checks component creation and state changes. The Qt Test suite exercises keyboard navigation in a short window. Tool names vary across Qt distributions. Use your Qt 6 installation's `qml` executable if it does not install `qml6`.
+The builder requires only Python 3's standard library. It writes `web/tokens.css`, `web/lens.js` and `qml/Tokens.qml` beneath `library`, plus the single-file reference. The script inserts the shared Qt fragment calculation into the browser renderer and checks the [optical dimensions](MATERIAL.md#maintaining-the-renderers) against the public tokens. Run `python3 scripts/shaders.py` when changing a shader and follow the [rebuild instructions](VALIDATION.md#automated-checks). The Node tests cover palette guards, two-color selection, brightness, fallback contrast, reduced motion and countdown behavior. The QML smoke test checks component creation and state changes. The Qt Test suite exercises keyboard navigation in a short window. Tool names vary across Qt distributions. Use your Qt 6 installation's `qml` executable if it does not install `qml6`.
 
 The native check follows both included wallpapers through the desktop sampler, the Qt color reader and a running panel. See [validation](VALIDATION.md#automated-checks) for build dependencies.
 
-The optional browser check opens both local pages in a temporary headless Chromium profile. It checks interactions, overflow and page errors at 320, 390, 768 and 1440 px. Pass the path to a local Chromium executable as the first argument if the script cannot find one. It downloads no browser or dependencies.
+The browser check opens the timer and single-file reference in a temporary headless Chromium profile. The default exercises the CSS fallback. The `--webgl` pass checks pixels and the transparent corners of the lens. It checks interactions, overflow and page errors at 320, 390, 768 and 1440 px. Pass the path to a local Chromium executable as the first argument if the script cannot find one. It downloads no browser or dependencies.
 
 The reference includes original Fibly vector artwork and procedural wallpapers. It runs without an account, server, font download or remote asset. Its activity readings are samples. See the [MIT license](../LICENSE) when reusing the library.

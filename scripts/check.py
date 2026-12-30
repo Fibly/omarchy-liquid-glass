@@ -88,13 +88,15 @@ def main():
             out = Path(folder) / (file.name + "c")
             run(compiler, "--only-bytecode", "-o", out, file, quiet=True)
     print("Bytecode compilation passed for", len(files), "desktop QML and JavaScript files.")
-    run(find("qmllint", "qmllint6"), "-i", "library/qml/qmldir", *sorted(Path("library").rglob("*.qml")))
+    run(find("qmllint", "qmllint6"), "--max-warnings", "0", "-i", "library/qml/qmldir", *sorted(Path("library").rglob("*.qml")))
     for file in ("tests/Launcher.qml", "tests/BarGeometry.qml", "library/tests/Smoke.qml"):
         run(find("qml6", "qml"), file, qml=True)
     run(py, "tests/clock.py", find("qml6", "qml"), qml=True)
+    run(py, "tests/lens.py", find("qml6", "qml"), qml=True)
     run(find("qmltestrunner", "qmltestrunner6"), "-input", "library/tests/tst_Focus.qml", qml=True)
     run(py, "library/tests/native.py", qml=True)
-    run(py, "library/tests/browser.py", *([args.browser] if args.browser else []))
+    run(py, "library/tests/browser.py", "--verify-qml", find("qml6", "qml"), *([args.browser] if args.browser else []))
+    run(py, "library/tests/browser.py", "--webgl", *([args.browser] if args.browser else []))
     print("All automated checks passed. See docs/VALIDATION.md for session and visual checks.")
 
 

@@ -89,7 +89,7 @@ With the desktop sampler running, open windows follow the current wallpaper. Wit
 
 ## Lock screen
 
-The [optional lock extension](INSTALL.md#lock-screen) uses the date and time format for the Omarchy language. The clock refreshes once a minute and clears space on short displays. The built-in field stays centered. A configured fingerprint reader gets the native indicator beside the field.
+The [optional lock extension](INSTALL.md#lock-screen) uses the date and time format for the Omarchy language. The clock refreshes once a minute and clears space on short displays. The field remains centered. Its glass samples the wallpaper, with reflections confined to the rim. A configured reader gets the native indicator inside the trailing edge. The label keeps equal space on both sides. On narrow displays the field leaves a 16 px gutter and long prompts can wrap.
 
 To see the design without locking, run `omarchy-shell lock preview` and click to dismiss. After an Omarchy update, check `python3 scripts/install.py --status` from your checkout. [Refresh or remove the local copy](INSTALL.md#lock-screen) from an unlocked session.
 

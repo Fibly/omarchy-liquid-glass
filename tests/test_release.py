@@ -182,6 +182,30 @@ class Release(unittest.TestCase):
                         titles = re.findall(r"^#+ (.+)$", target.read_text(), re.M)
                         self.assertIn(url.fragment, [s.lower().replace(" ", "-") for s in titles])
 
+    def test_public_kit_matches_installation_and_guide(self):
+        library = ROOT / "library"
+        web = library / "web"
+        tokens = json.loads((library / "tokens.json").read_text())
+        manifest = json.loads((web / "package.json").read_text())
+        self.assertEqual(manifest["version"], tokens["version"])
+        self.assertEqual(manifest["license"], tokens["license"])
+        self.assertEqual((web / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
+        self.assertTrue({manifest["main"], manifest["types"], "glass.css", "tokens.css",
+                         "lens.js", "lens.d.ts", "LICENSE"} <= set(manifest["files"]))
+        for name in manifest["files"]:
+            self.assertTrue((web / name).is_file(), name)
+        values = tokens["tokens"]
+        roles = {group + key[:1].upper() + key[1:] for group, items in values.items() for key in items}
+        for page in list((ROOT / "docs").glob("*.md")) + list((ROOT / "prompts").glob("*.md")):
+            for role in re.findall(r"\bFG\.Tokens\.(\w+)", page.read_text()):
+                self.assertIn(role, roles, page)
+        style = tomllib.loads((ROOT / "shell.toml").read_text())["lock"]
+        self.assertEqual(style["background-alpha"], values["alpha"]["lockFallback"])
+        self.assertEqual(style["text"], values["color"]["text"])
+        self.assertGreater(style["background-alpha"], values["alpha"]["field"])
+        self.assertLess(style["background-alpha"], values["alpha"]["sensitive"])
+        self.assertIn("## " + manifest["version"], (ROOT / "CHANGELOG.md").read_text())
+
     def test_theme_assets_are_ready(self):
         preview = (ROOT / "preview.png").read_bytes()
         self.assertEqual(preview[:8], b"\x89PNG\r\n\x1a\n")
@@ -191,7 +215,7 @@ class Release(unittest.TestCase):
         for name in ("1-first-light.jpg", "2-aurora-ribbons.jpg"):
             content = (ROOT / "backgrounds" / name).read_bytes()
             self.assertEqual(content[:2], b"\xff\xd8")
-        for name in ("editor", "drawer", "launcher", "wallpapers", "reference"):
+        for name in ("editor", "drawer", "launcher", "wallpapers", "reference", "files", "lock", "spacing", "lens"):
             self.assertEqual((ROOT / "docs/images" / (name + ".webp")).read_bytes()[8:12], b"WEBP")
 
 

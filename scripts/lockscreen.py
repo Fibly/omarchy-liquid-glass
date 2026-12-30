@@ -31,7 +31,9 @@ def native_files(system):
     source = {dest: (root / name).read_bytes() for dest, name in NATIVE.items()}
     if (b"LockView {" not in source["SystemLockService.qml"]
             or not all(token in source["SystemLockView.qml"] for token in
-                       (b"property bool loadBackground:", b"property int fieldHeight:"))):
+                       (b"property bool loadBackground:", b"property int fieldHeight:",
+                        b"inputBorderSpec:", b"property bool errorState:", b"BorderSurface {",
+                        b'objectName: "lockWallpaper"', b'objectName: "fingerprintUnavailableNotice"'))):
         raise ValueError("This lock view has a different layout. Keep the native version.")
     return source
 

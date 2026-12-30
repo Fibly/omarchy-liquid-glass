@@ -59,6 +59,36 @@ Window {
                     Qt.exit(1)
                     return
                 }
+                const marker = action.background.children.find(c => c.objectName === "checkedMarker")
+                if (!marker || marker.visible) { Qt.exit(1); return }
+                const labelX = action.contentItem.x
+                action.checkable = true
+                action.checked = true
+                action.highContrast = true
+                if (!marker.visible || marker.x !== 5 || !Qt.colorEqual(marker.color, FG.Tokens.colorOnAccent)
+                      || action.contentItem.x !== labelX) { Qt.exit(1); return }
+                action.primary = false
+                action.LayoutMirroring.enabled = true
+                if (!Qt.colorEqual(marker.color, FG.Tokens.colorText)
+                      || marker.x + marker.width !== action.width - 5) { Qt.exit(1); return }
+                action.checked = false
+                if (marker.visible) { Qt.exit(1); return }
+                const fill = meter.children.find(c => c.height === FG.Tokens.sizeMeter).children[0]
+                if (fill.x !== 0) { Qt.exit(1); return }
+                meter.LayoutMirroring.childrenInherit = true
+                meter.LayoutMirroring.enabled = true
+                if (Math.abs(fill.x + fill.width - meter.width) > .1) { Qt.exit(1); return }
+                field.reducedMotion = true
+                field.invalid = true
+                field.forceActiveFocus(Qt.TabFocusReason)
+                const plate = field.background as Rectangle
+                const mark = plate?.children.find(c => c.objectName === "focusMark")
+                if (!mark || !mark.visible || !Qt.colorEqual(plate.border.color, FG.Tokens.colorDanger)) {
+                    Qt.exit(1)
+                    return
+                }
+                field.invalid = false
+                if (mark.visible) { Qt.exit(1); return }
                 dim.toggle()
                 meter.value = -1
                 field.text = "Fibly"

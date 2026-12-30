@@ -210,6 +210,9 @@ class Desktop(unittest.TestCase):
         entry = root / manifest["entryPoints"]["service"]
         for name, orig in lockscreen.NATIVE.items():
             self.assertEqual((entry.parent / name).read_bytes(), (self.native / orig).read_bytes())
+        for name in ("GlassLens.qml", "GlassLens.frag.qsb"):
+            self.assertEqual((entry.parent / name).read_bytes(), (ROOT / "library/qml" / name).read_bytes())
+        self.assertTrue((entry.parent / "LockLens.qml").is_file())
         self.assertIn("omarchy.lock", self.config()["disabledPlugins"])
         self.assertIn("fibly.lock", self.config()["cloneSourceRestores"])
         self.assertEqual(self.config()["idle"], STOCK["idle"])
@@ -220,6 +223,17 @@ class Desktop(unittest.TestCase):
         self.assertEqual(self.select({"lock"}).changes, {})
         self.select(set())
         self.assertEqual(before, self.state())
+
+    def test_lock_rejects_incomplete_lens_or_changed_markup(self):
+        before = self.state()
+        with mock.patch.object(install, "ROOT", self.root):
+            with self.assertRaisesRegex(ValueError, "Incomplete lock material"):
+                install.plugin_files(Install(self.h), "fibly.lock")
+        view = self.native / "LockView.qml"
+        view.write_text(view.read_text().replace("lockWallpaper", "differentBackground"))
+        with self.assertRaisesRegex(ValueError, "different layout"):
+            self.select({"lock"})
+        self.assertEqual(self.state(), before)
 
     def test_lock_rejects_unknown_native_code_or_conflicting_settings(self):
         token_file = self.write(lockscreen.TOKENS, '[ "lock" ]\ntext = "#ffeedd"\n')

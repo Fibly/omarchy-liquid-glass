@@ -54,6 +54,7 @@ QtObject {
     readonly property int radiusPanel: 16
     readonly property int radiusToast: 19
     readonly property int radiusCompact: 23
+    readonly property int radiusLens: 25
     readonly property int radiusLauncher: 30
     readonly property int radiusPill: 999
     readonly property int sizeIcon: 16
@@ -79,6 +80,13 @@ QtObject {
     readonly property real sizeBevel: 2.75
     readonly property real sizeLauncherEdge: 1.35
     readonly property int sizeBlur: 22
+    readonly property real sizeLensEdge: 1.24
+    readonly property int sizeLensCrop: 40
+    readonly property int sizeLensBand: 15
+    readonly property int sizeLensBend: 14
+    readonly property real sizeLensSplit: 0.78
+    readonly property int sizeLockWidth: 381
+    readonly property int sizeLockHeight: 67
     readonly property real alphaBar: 0.61
     readonly property real alphaBarBoost: 0.06
     readonly property real alphaPanel: 0.58
@@ -105,6 +113,8 @@ QtObject {
     readonly property real alphaPortable: 0.72
     readonly property real alphaBright: 0.88
     readonly property real alphaGlint: 0.215
+    readonly property real alphaField: 0.23
+    readonly property real alphaLockFallback: 0.66
     readonly property int opticsBlurSize: 6
     readonly property int opticsPasses: 2
     readonly property real opticsBrightness: 0.88
