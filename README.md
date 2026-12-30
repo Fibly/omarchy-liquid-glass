@@ -27,6 +27,8 @@ Enter names, numbers or a preset. Review the plan and run the printed command to
 | Wallpaper browsing and motion | `+wallpapers` | Gallery, desktop menu and wallpaper transitions |
 | A faster way to open sites and apps | `launcher` | Super+Space launcher with normal application icons |
 | The desktop shown above | `+full` | All four, plus the Omarchy menu, notifications, status overlays, GTK menus and Hyprland optics |
+| File browsing and dialogs | `files` | A local build of Folio with the desktop palette, previews and file chooser |
+| Clock and date above the lock field | `lock` | A visual extension assembled from your installed Omarchy lock |
 
 **To match the screenshot**, use the commands below instead of the chooser. `--layout glass` replaces the positions and drawer contents. Omit it to keep your arrangement. The final command selects the theme and changes the wallpaper.
 
@@ -36,7 +38,7 @@ python3 scripts/install.py --preset full --layout glass --apply
 omarchy-theme-set fibly-liquid-glass
 ```
 
-Start a new session when convenient, or follow the [activation steps](docs/INSTALL.md#activate). The [installation guide](docs/INSTALL.md) covers all 17 components, prerequisites, backups, partial removal and rollback. Media controls, Proton Pass, Sidecast and a separate icon set are opt-in.
+Start a new session when convenient, or follow the [activation steps](docs/INSTALL.md#activate). The [installation guide](docs/INSTALL.md) covers all 19 components, prerequisites, backups, partial removal and rollback. Files, the lock extension, media controls, Proton Pass, Sidecast and a separate icon set are opt-in.
 
 ## Make the bar yours
 
@@ -59,6 +61,18 @@ Double-click the desktop to browse wallpapers. Press **G** for the grid or **Spa
 
 ![Wallpaper gallery with Aurora Ribbons selected and a green active marker](docs/images/wallpapers.webp)
 
+## Files and the lock screen
+
+Files carries the wallpaper color from the bar into the selected folder, sidebar and keyboard focus. The same material appears in previews, menus and Folio's Open and Save dialogs. [Check the supported Folio version and build locally](docs/INSTALL.md#files).
+
+![Folio's grid view with the Pictures sidebar entry and Expeditions folder selected](docs/images/files.webp)
+
+The clock follows Omarchy's language and time format. A soft tint keeps the date and reader status legible over bright wallpaper. The field, fingerprint indicator and feedback come from Omarchy. [Install the optional clock and learn when to refresh it](docs/INSTALL.md#lock-screen).
+
+![Lock screen preview with date, clock and the native password field over Denali](docs/images/lock.webp)
+
+*The file browser uses a sample home. The lock preview simulates an available fingerprint reader.*
+
 ## Build another app in this style
 
 Open [examples/index.html](examples/index.html) from the downloaded checkout. It runs offline with three backgrounds, keyboard navigation, a sample launcher and live controls for reduced motion and opaque panels. The scene is interactive sample data.
@@ -74,4 +88,4 @@ Open [examples/index.html](examples/index.html) from the downloaded checkout. It
 
 The desktop targets the Omarchy build listed in [validation](docs/VALIDATION.md). Real background refraction requires its acrylic-capable compositor and enabled blur. Apps that draw their own menus retain control of the interior. The web and Qt libraries document the fallback when backdrop sampling is unavailable.
 
-Original code and design assets are available under the [MIT license](LICENSE). Keep the license and applicable upstream notices with copies. The shell adaptations build on [Omarchy](licenses/Omarchy-MIT.txt) and [Omapager](licenses/Omapager-MIT.txt). See [photo credits and sources](backgrounds/README.md) for the National Park Service images.
+Original code and design assets are available under the [MIT license](LICENSE). Keep the license and applicable upstream notices with copies. The desktop adaptations build on [Omarchy](licenses/Omarchy-MIT.txt), [Omapager](licenses/Omapager-MIT.txt) and [Folio](licenses/Folio-MIT.txt). See [photo credits and sources](backgrounds/README.md) for the National Park Service images.

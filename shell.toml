@@ -116,14 +116,14 @@ border-width = 2
 
 [lock]
 background = "#191822"
-background-alpha = 0.84
+background-alpha = 0.80
 text = "#f8f8fb"
-placeholder = "#cfcede"
-text-error = "#eea1b5"
+placeholder = "#eef2fc"
+text-error = "#ffc5ce"
 border = "hyprland.active-border"
-border-active = "#e0d2ff"
-border-error = "#eea1b5"
-border-alpha = 0.93
+border-active = "rgba(f1fbfff2) rgba(bad6ff96) rgba(c3b4ec54) rgba(d9ccff84) rgba(e6f7dbe5) 35deg"
+border-error = "rgba(fff1f4f2) rgba(ffbdcacc) rgba(f990a9ed) 35deg"
+border-alpha = 0.96
 selection = "#cbb6fa"
 selection-alpha = 0.45
 border-width = 2

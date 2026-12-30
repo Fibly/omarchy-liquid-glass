@@ -60,10 +60,22 @@ def main():
 
     validator = shutil.which("omarchy-plugin-validate")
     if validator:
+        import install
         manifests = sorted(Path("components/plugins").glob("*/manifest.json"))
         for manifest in manifests:
             run(validator, manifest.parent, quiet=True)
         print("Omarchy validated", len(manifests), "plugin manifests.")
+        if (install.SYSTEM / "shell/plugins/lock/manifest.json").is_file():
+            # The lock is only a template until it is paired with this
+            # machine's native service and view. Validate the assembled tree.
+            with tempfile.TemporaryDirectory() as home:
+                tx = install.Install(home)
+                for name, spec in install.plugin_files(tx, "fibly.lock").items():
+                    path = tx.path(name)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(tx.data(spec))
+                run(validator, Path(home) / install.lockscreen.PLUGIN, quiet=True)
+                print("Omarchy validated the locally assembled lock.")
     else:
         print("Omarchy's optional host validator is unavailable. Only the bundled manifest checks ran.")
     for path in sorted(Path("components/hyprland").glob("*.lua")):
@@ -79,6 +91,7 @@ def main():
     run(find("qmllint", "qmllint6"), "-i", "library/qml/qmldir", *sorted(Path("library").rglob("*.qml")))
     for file in ("tests/Launcher.qml", "tests/BarGeometry.qml", "library/tests/Smoke.qml"):
         run(find("qml6", "qml"), file, qml=True)
+    run(py, "tests/clock.py", find("qml6", "qml"), qml=True)
     run(find("qmltestrunner", "qmltestrunner6"), "-input", "library/tests/tst_Focus.qml", qml=True)
     run(py, "library/tests/native.py", qml=True)
     run(py, "library/tests/browser.py", *([args.browser] if args.browser else []))

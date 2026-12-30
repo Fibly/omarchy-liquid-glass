@@ -215,6 +215,15 @@ FG.GlassPanel {
 
 Use that binding only in views loaded by the configured host. In a standalone QML app, omit `tones` or supply your own color map. An empty map restores the defaults. `base` and `deep` tint the body, `glow` and `reflection` color the inner light, `rim` lights the edge and `flash` colors the pointer highlight. You can still set an individual color directly on a panel. The bridge adds no dependency to the QML components.
 
+**Existing Qt theme.** When an app already has a theme object, subscribe on that object once. [Files](../components/files/folio.patch) uses this path. The first callback can run synchronously. The watcher stops when its owner is destroyed. A malformed update leaves the last valid colors alone. A missing palette after publication delivers an empty map. Set the app's local defaults before subscribing so it also works without a runtime directory.
+
+```cpp
+// In a QObject-derived host that exposes setGlassTones(QVariantMap).
+watchGlassPalette(*this, [this](const QVariantMap &tones) {
+    setGlassTones(tones);
+});
+```
+
 **Web host.** In a trusted app that embeds a local web view, have the host read the same JSON and pass only its seven validated `#RRGGBB` colors to a page callback. Call it after the page loads and after each palette update. Pass `null` if the palette disappears. Keep filesystem access in the host and expose the callback only to your own app content.
 
 ```js
@@ -305,6 +314,14 @@ Entry starts at .97 scale and settles in 156 ms using `cubic-bezier(.18,.8,.26,1
 The bar has its own timings. Allow 142 ms to open a panel, 122 ms to close it, 200 ms for content resizing and 220 ms to switch between panels. Reserve the space covering both the starting and final rectangles while resizing. Clip the contents inside the visible surface, keep both lower corners intact and limit input to the visible controls.
 
 Reserve the longer 785 ms reveal for a committed wallpaper change. Keep the old image visible until the new one is decoded. Reveal the new image in one continuous sweep beneath the stationary bar. In reduced motion, swap images directly, stop any pointer tracking and cancel active transitions. A switch must still show its checked position.
+
+### Large windows and wallpaper text
+
+Use the [Files window](../components/files/FilesWindow.qml) as a reference for a workspace with dense content. It uses Folio's theme object and the local `liquid` import assembled by [the Files builder](../scripts/folio.py). Let the compositor draw one outer edge. Give the toolbar, sidebar and panes a continuous ink surface. In the reference, body opacity starts at 82% and increases to 88% at the bottom. An image preview starts at 91%. Use a solid body when blur is unavailable. These values apply to the material alone. Keep type, icons and images at full strength.
+
+For [rows and tiles](../components/files/FilesHighlight.qml), ease the pointer highlight only. Move keyboard focus and drag feedback immediately so a recycled delegate cannot leave a selection behind. Reserve a second signal, such as a small side marker or a stronger outline, for selection. A [dialog](../components/files/FilesSheet.qml) covering text needs a denser face. Files uses 97.5% and one continuous rim. Dim every disabled region, including the sidebar and header. Leave an interactive sibling pane undimmed.
+
+For [a clock over a photo](../components/plugins/fibly.lock/LockClock.qml), tint the wallpaper before blur. Preserve the silhouette of the image. Center tabular digits on their own axis and align the smaller day period to their baseline. Check both marker positions, a 24-hour time, a wide translated date and a white background. Place status text over the same controlled tint. Keep the clock passive so the native field owns focus.
 
 ## Production checks
 

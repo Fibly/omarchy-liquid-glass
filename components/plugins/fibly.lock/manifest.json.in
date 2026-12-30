@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "fibly.lock",
+  "name": "Glass Lock Screen",
+  "version": "1.0.0",
+  "author": "Fibly",
+  "description": "A local clock above Omarchy’s native lock field. Install using the Liquid Glass installer.",
+  "kinds": ["service"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml" },
+  "omarchy": {
+    "clonedFrom": "omarchy.lock",
+    "capabilities": ["authentication"]
+  }
+}

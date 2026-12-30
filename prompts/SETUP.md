@@ -19,7 +19,12 @@ Install the selected parts of Fibly Liquid Glass for my current desktop user.
 3. Run the installer with --check --verbose and my layout in dry-run mode.
    Summarize the planned file changes and bindings. Keep my other widgets,
    GTK rules, launch commands and user preferences. Never run this installer
-   as root. Leave the system Omarchy tree, password settings and lock alone.
+   as root. Keep the system Omarchy tree and authentication settings intact.
+   Files and the lock extension are separate opt-ins, even with preset full.
+   If I chose files, check the installed Folio release and the pinned source
+   before the local build. Keep my default file manager and data. If I chose
+   lock, use only the installer on an unlocked desktop. Keep Omarchy's native
+   service, view and fingerprint helper byte-identical to the installed files.
 4. If files conflict, show the specific paths and stop before replacing
    them. Never use --replace automatically. If I selected an incompatible
    combination or an optional app is missing, tell me which part needs work.
@@ -34,7 +39,10 @@ Install the selected parts of Fibly Liquid Glass for my current desktop user.
 7. Verify --status, selected manifests, hyprctl configerrors and applicable
    shell IPC targets. Check that Super+Space opens only one launcher when
    installed. Check drawer restore, readable workspace digits and wallpaper
-   selection if applicable. Distinguish live checks from file-only checks.
+   selection if applicable. For files, check the launcher path, per-user
+   build and chooser activation. For lock, verify the reported state and
+   preview on an unlocked desktop. Never initiate a real lock or test login.
+   Distinguish live checks from file-only checks.
    If the installation fails, preserve my latest edits. Preview --rollback
    against the transaction you just made before attempting any correction.
 8. Report installed parts, preserved choices, backup location, all test
@@ -43,5 +51,7 @@ Install the selected parts of Fibly Liquid Glass for my current desktop user.
 ```
 
 For the reference desktop, use `Components = preset full`, `Layout = glass` and `Switch theme and wallpaper = yes`. The glass layout resets bar placement and drawer contents. For the launcher alone, use `Components = launcher` and leave the other choices unchanged.
+
+For file browsing and the clock, use `Components = files,lock`, or choose either independently. Review [Files](../docs/INSTALL.md#files) and [lock refresh instructions](../docs/INSTALL.md#lock-screen) before applying.
 
 To build another application in the same style, use the separate [design prompt](DESIGN.md).

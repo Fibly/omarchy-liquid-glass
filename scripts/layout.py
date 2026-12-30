@@ -6,13 +6,14 @@ PLUGINS = {
     "workspaces": "workspaces", "media": "media-preview", "menu": "menu",
     "picker": "image-picker", "transitions": "background", "osd": "osd",
     "notifications": "notifications", "proton-pass": "proton-pass", "sidecast": "sidecast",
+    "lock": "lock",
 }
 MAIN = ("left", "centerBegin", "center", "centerEnd", "right")
 SECTIONS = (*MAIN, "tray")
 CONTROLS = ("Tailscale", "StayAwake", "Dnd", "NightLight", "Reminder",
             "RemoteSession", "ScreenRecording", "PasswordlessLogin", "PasswordlessSudo")
 REPLACEMENTS = {"workspaces", "controls", "menu"}
-SERVICES = {"menu", "picker", "transitions", "osd", "notifications"}
+SERVICES = {"menu", "picker", "transitions", "osd", "notifications", "lock"}
 WIDGETS = {"resources": "right", "media": "right", "proton-pass": "tray", "sidecast": "tray"}
 COLOR_READERS = {"menu", "workspaces", "notifications", "osd", "transitions", "resources", "media", "sidecast"}
 COLOR_SERVICE = "fibly.palette"
@@ -235,6 +236,8 @@ def merge(current, base, previous, was, parts, fresh=False, touched=()):
     config = deepcopy(current)
     was, parts = set(was) & PLUGINS.keys(), set(parts) & PLUGINS.keys()
     added, removed = parts - was, was - parts
+    if "lock" in added and original("lock") in config.get("disabledPlugins", []):
+        raise ValueError("The built-in lock is already disabled. Keep your existing lock setup or restore Omarchy's lock before selecting lock.")
     if needs_sampler(parts):
         set_items(config, "plugins", set(), [{"id": COLOR_SERVICE}])
     elif needs_sampler(was):

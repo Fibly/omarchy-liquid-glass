@@ -18,14 +18,30 @@ python3 scripts/check.py --all
 ```
 
 - The core run needs Python 3.11+, a recent Node.js with the built-in test runner and Bash. It verifies generated assets, release links, manifests, installer behavior, color selection, panel logic, timer behavior and the web kit.
-- The installer tests cover 5,120 valid combinations of shell plugins and layout choices, including the reference layout when the bar is selected. In memory, they also check 29,696 single-plugin removal paths. These counts describe configuration tests. The session checks below exercise representative selections with a running compositor.
+- The installer tests cover 10,240 valid combinations of shell plugins and layout choices, including the reference layout when the bar is selected. In memory, they also check 64,512 single-plugin removal paths. These counts describe configuration tests. The session checks below exercise representative selections with a running compositor.
 - `--all` also uses `luac`, Qt Shader Tools, Qt declarative tooling, Qt Quick, Qt Test, Qt SVG and a Chromium-family browser. The Qt commands are `qmlcachegen`, `qmllint`, `qml6` and `qmltestrunner`. Pass `--browser /path/to/chromium` if autodetection fails.
-- On a machine with `omarchy-plugin-validate`, the full check also runs Omarchy's own validator against every source manifest.
+- On a machine with `omarchy-plugin-validate`, the full check also runs Omarchy's own validator against every source manifest. If Omarchy's lock is present it assembles and validates the complete extension in a temporary directory.
 - The full run compiles desktop QML and JavaScript, validates Lua syntax, rebuilds both shader packages and compares them byte for byte. It runs the launcher parser inside Qt, exercises the Qt components and inspects browser examples at 320, 390, 768 and 1440 pixels. Runtime imports from the Omarchy host still require a shell session.
 - The Qt bar test measures the actual chevron shapes at 80 combinations of direction, expansion and surface width. It includes a reversal and a width of zero during plugin replacement. The icon canvas must remain centered and measurable even before the compositor assigns a size.
+- The clock test runs the production clock and loader over a blank background with the native field height reserved. It tests six viewports, three type scales and four times for each locale in Omarchy’s registry and a portable set of 11 locales. The tested host covered 3,672 combinations across 51 distinct formats, plus short-screen fallback, visibility and missing wallpaper. Use `python3 tests/clock.py` to run it separately with `qml6`. No lock service or text input is present in the fixture.
 - The native integration test in the full run requires a C++17 compiler, `pkg-config`, the Qt 6 Gui, Qml and Test development files and ImageMagick. Run `python3 library/tests/native.py` to exercise it separately. The desktop sampler reads both Denali images. A Qt panel and button follow those results through atomic replacements, malformed input, deletion and a new publication.
 
 To supply a specific shader compiler, run `QSB_BIN=/path/to/qsb python3 scripts/shaders.py --check`. Qt Shader Tools versions can emit different bytes. Keep the release version for comparison. To deliberately regenerate after editing a shader, run `python3 scripts/shaders.py` and inspect the change. For design tokens, use `python3 library/build.py` followed by `python3 library/build.py --check`.
+
+### Files and lock checks
+
+The native Files tests are separate so a routine check never downloads another project. With the [Files build tools](INSTALL.md#files), Qt Test, D-Bus and the usual Omarchy media utilities installed, run one of the following.
+
+```sh
+# Fetch the pinned release into a temporary directory
+python3 scripts/folio.py
+# Or export the same commit from an existing local Git checkout
+python3 scripts/folio.py --source /path/to/folio
+```
+
+This builds a temporary browser and runs the seven upstream suites plus [the Liquid Glass suite](../tests/FilesTheme.cpp) in a temporary home with an isolated session bus. The extra tests cover palette replacement, malformed input, deletion, contrast, solid and reduced-motion modes, and the number of compositor queries. The portable installer tests also exercise failed builds, launcher fallback, arguments with spaces, changed packages and settings, and independently refreshing each extension.
+
+For the lock, compare each local `SystemLockService.qml`, `SystemLockView.qml` and `FingerprintModel.js` with its [installed source](../scripts/lockscreen.py). Confirm Omarchy reports just one enabled lock service. Check the unlocked state, show `omarchy-shell lock preview`, dismiss it and check the state again. Use a display-only test view with input disabled for error, checking and reader states. Leave password entry and hardware authentication out of automated appearance tests.
 
 ### Test a clean installation without activating it
 
@@ -67,13 +83,19 @@ These checks were exercised separately in isolated Wayland sessions. Screenshots
 
 The geometry pass covered 640×480, 800×600, 1280×720 and 1920×1080 at 100%, 1920×1080 at 125%, 1440×900 at 150% and 2560×1440 at 200%. Use the actual compositor and GPU for a final performance check on a different machine. Timing varies with the driver, frame rate, scale, wallpaper decoder and running applications.
 
+### Files and lock appearance
+
+The Files checks used Folio 0.8.7 and a disposable home. Columns, list, grid, split view, navigation, search, zoom, selection, the context menu, help, rename, new folder and image preview should preserve visible focus. Change between both included backgrounds without closing Files. Check the active folder, sidebar, path and dialogs. In an isolated session bus, test `FileManager1.ShowItems` and the Folio chooser's Open, Save and directory requests. Verify both the activated executable and returned selection or cancellation.
+
+The lock preview was checked with the stock service, then with the local extension, including removal and reinstallation in the same test session. The noninteractive fixture covered both Denali images, a bright edge, solid white and black, available and unavailable fingerprint indicators, a pending check and failure feedback. Check the date and the reader warning against white at a minimum of 4.5:1. The locale pass included English, German, French, Arabic, Persian, Korean, Japanese, Simplified Chinese, Brazilian Portuguese and Tamil. The screen in the README uses the simulated reader. No password, real fingerprint, suspend cycle or sign-in was used.
+
 ### Quickshell startup
 
 During the initial cold-start tests, Omarchy's Quickshell build `0.3.2.r7.g2b4501a-15` intermittently exited while resolving QML imports. A captured trace matched the directory comparison and URL interception frames in [Omarchy issue 16167](https://github.com/omacom/omarchy/issues/16167#issuecomment-7975596197). The issue affects the host process. A separate test build with the [proposed scanner fix](https://github.com/omacom/omarchy-pkgs/pull/1667) completed 64 consecutive starts. The theme does not install or modify Quickshell.
 
 The installer now supplies each module's `qmldir` type list, and the plugins declare Omarchy's Qt Quick 6.11 import level explicitly. When the bar or standalone color service is present, the installer also lists its selected sibling modules in `ShellImports.qml`. This lets Omarchy discover those directories together before the panels and widgets load. No optional widget is instantiated by this file. The installer rebuilds the list on component changes.
 
-With that loading order and the original host binary, 280 cold starts completed in the isolated sessions. These included 158 with the full preset, 54 with every optional integration, 36 with a selection using the stock bar and 32 with the smaller custom bar configuration.
+With that loading order and the original host binary, 280 cold starts completed in the initial release's isolated sessions. These included 158 with the full preset, 54 with all four original optional integrations, 36 with a selection using the stock bar and 32 with the smaller custom bar configuration. That run predates Files and the lock extension.
 
 This packaging change reduces overlapping discovery. It cannot repair the host's threading behavior. If a startup fails, keep the Quickshell report and compare the stack with the linked issue. Check the source paths of QML errors separately. Never restart a locked shell to investigate a theme.
 

@@ -186,6 +186,8 @@ class Install:
             yield
 
     def commit(self, rollback=False):
+        if any(new and "build" in new for _, new in self.changes.values()):
+            raise ValueError("Complete pending builds before committing an install.")
         if self.after == self.before and not self.changes:
             return
         with self.lock():

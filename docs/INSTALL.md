@@ -55,7 +55,7 @@ python3 scripts/install.py --preset full --layout glass --apply
 
 ### Component catalog
 
-Use `--components` with one name or a comma-separated list. The first 13 components form `full`. Choose the remaining four separately.
+Use `--components` with one name or a comma-separated list. The first 13 components form `full`. Choose the remaining six separately.
 
 | Name | Installs | Details |
 | --- | --- | --- |
@@ -76,15 +76,54 @@ Use `--components` with one name or a comma-separated list. The first 13 compone
 | `proton-pass` | Proton Pass shortcut | Opens an installed desktop or web app through `gio` or `gtk-launch` |
 | `sidecast` | Screen sharing widget | Requires an existing Sidecast installation with CastMirror and DoubleTake, plus `avahi-browse` |
 | `icons` | Optional icon set and folder icons | Built locally from Omarchy's Papercraft set with Node.js. Activate separately |
+| `lock` | Localized clock and date above the original password field | Uses a local copy of the installed Omarchy lock. Refresh after OS updates |
+| `files` | Folio browser, preview windows, menus and file chooser | Builds the matching upstream source locally. Requires Folio 0.8.7 |
 
 Optional integrations use applications already on your system. This repository includes the widgets, with no account profiles or third-party application binaries. Some components install a shared color reader even when the launcher or bar is absent. It disappears when its last consumer is removed.
+
+### Files
+
+Use this on an Omarchy desktop that already uses **Folio 0.8.7**. Check with `pacman -Q folio`. Keep your system package installed. Other versions need a corresponding patch. Skip this component on those machines.
+
+The local build needs Git, CMake 3.21+, Make, a C++17 compiler, pkg-config, Qt 6.11+ Base and Declarative development files, Fontconfig, GIO, Wayland and zlib. The installer checks for these tools. Put `~/.local/bin` before `/usr/bin` in the desktop session's path. No system executable or MIME association changes.
+
+```sh
+python3 scripts/install.py --components files --check --verbose
+python3 scripts/install.py --components files --apply
+hyprctl reload config-only && hyprctl configerrors
+command -v folio
+```
+
+The preview does no download or build. Apply fetches the [pinned Folio commit](https://github.com/omacom/folio/tree/ade02c9c91021435c20a1cafc5770debaf6e97b7), checks its revision and license, applies the [presentation patch](../components/files/folio.patch) and compiles in a temporary directory. To build offline, append `--files-source /path/to/folio` to both installer commands. The checkout must contain that commit. Local edits in it are ignored. Set `CMAKE_BUILD_PARALLEL_LEVEL=2` to reduce the build's memory use.
+
+Open Files again. The command above should resolve to the launcher in `~/.local/bin`. User D-Bus services handle **Show in folder** and the Folio file chooser. Already running services keep their current version until they exit or you next log in. Applications that use a different chooser keep it.
+
+**Updates.** A changed Folio package revision makes the launcher fall back to the packaged browser. Run `python3 scripts/install.py --status` and recheck compatibility before rebuilding. Run `/usr/bin/folio` to open the stock app directly. To remove the overrides, preview `python3 scripts/install.py --remove files`, then repeat with `--apply` and reload Hyprland.
+
+### Lock screen
+
+The `theme` component includes colors for Omarchy's standard field. Select `lock` for the clock, date, wallpaper treatment and a field color override that also works with your current theme. Use the installer from an **unlocked Omarchy desktop**. Do not install the source folder as a standalone plugin.
+
+```sh
+python3 scripts/install.py --components lock --check --verbose
+python3 scripts/install.py --components lock --apply
+omarchy-shell shell desktopReady
+omarchy-shell lock status
+omarchy-shell lock preview
+```
+
+The last command opens Omarchy's non-locking preview. Click to dismiss it. A preview checks appearance. It cannot verify a password or fingerprint reader.
+
+The installer copies your installed Omarchy service, view and fingerprint helper byte for byte into a versioned local plugin. The clock loads separately and accepts no input. Omarchy runs this local copy in place of `omarchy.lock` with the same authentication capability. The installer leaves the system plugin, PAM configuration, password settings and idle timer untouched. It stops if the built-in service is already disabled, a user `[lock]` table would conflict or the active lock state cannot be verified.
+
+**After Omarchy updates**, run `python3 scripts/install.py --status` and repeat the lock install while unlocked to refresh the local copy. Omarchy keeps a loaded service in memory. Start a new session to pick up a refreshed copy. If the host interface has changed, return to the system service using `python3 scripts/install.py --remove lock --apply` from an unlocked desktop. Check `omarchy-shell lock status` again. Removing the extension keeps the active theme's standard field colors.
 
 ## Activate
 
 Follow the installer output for the parts you chose. Applying files never triggers a logout or an app restart. A new login loads the updated shell, compositor and launcher together.
 
 1. If you installed `theme` and want to change the current colors **and wallpaper**, run `omarchy-theme-set fibly-liquid-glass`. To keep your current theme, skip this step.
-2. For `optics` or `launcher` in an existing session, run `hyprctl reload config-only && hyprctl configerrors`. Check for new errors before continuing. If a setting is unsupported, remove `optics` using the steps below and reload again.
+2. For `optics`, `launcher` or `files` in an existing session, run `hyprctl reload config-only && hyprctl configerrors`. Check for new errors before continuing. If a setting is unsupported, remove the corresponding component using the steps below and reload again.
 3. For shell plugins, start a new session or run `omarchy-restart-shell` **while unlocked**. Close any live popup first. A shell restart interrupts open panels and may interrupt transient notifications.
 4. On first install, run `~/.config/quickshell/command-palette/toggle --warm` to start the launcher without showing it. For upgrades or removal, the next login replaces the previous process.
 5. GTK apps pick up the new stylesheet on their next launch. To opt into the alternate icon set, run `omarchy-icons-set 'Liquid Glass'`.
@@ -125,6 +164,9 @@ The private journal is in `~/.local/state/omarchy-liquid-glass/`. Keep it while 
 | `.config/omarchy/themes/fibly-liquid-glass/` | Selectable theme and photographs |
 | `.config/omarchy/shell.json` | Bar placement, saved drawer contents and service choices |
 | `.config/omarchy/plugins/fibly.*/` | Local plugin manifests and revision-specific UI files |
+| `.config/omarchy/shell.toml` | Optional bounded block of lock field colors |
+| `.local/bin/folio` and `.local/lib/omarchy-liquid-glass/folio` | Version-aware launcher and per-user build |
+| `.local/share/dbus-1/services/` and `.local/share/licenses/omarchy-liquid-glass/files/` | Two Folio activation files and both MIT notices |
 | `.config/quickshell/command-palette/` | Launcher, links to system shell types and shared wallpaper reader |
 | `.config/hypr/` | `fibly-*.lua` and a bounded block in `hyprland.lua` |
 | `.config/gtk-{3,4}.0/` | `fibly-glass.css` and a bounded import in `gtk.css` |

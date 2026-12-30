@@ -7,12 +7,14 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest import mock
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import install
+from host_fixture import native_view
 from transaction import Install
 
 EXCLUDED = {".git", "__pycache__", ".cache", "node_modules"}
@@ -36,6 +38,15 @@ class BundledFiles(HTMLParser):
 
 
 class Release(unittest.TestCase):
+    def setUp(self):
+        host = tempfile.TemporaryDirectory()
+        self.addCleanup(host.cleanup)
+        self.system = Path(host.name)
+        self.native = native_view(self.system)
+        patch = mock.patch.object(install, "SYSTEM", self.system)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def test_every_plugin_can_be_packaged_on_its_own(self):
         expected = {install.widget(key) for key in install.PLUGINS} | {install.COLOR_SERVICE}
         folder = install.SOURCE / "plugins"
@@ -45,7 +56,8 @@ class Release(unittest.TestCase):
             tx = Install(home)
             for name in sorted(expected):
                 with self.subTest(plugin=name):
-                    raw = json.loads((folder / name / "manifest.json").read_bytes())
+                    source = "manifest.json.in" if name == "fibly.lock" else "manifest.json"
+                    raw = json.loads((folder / name / source).read_bytes())
                     self.assertEqual(raw["schemaVersion"], 1)
                     self.assertEqual(raw["id"], name)
                     kinds = {"barWidget" if k == "bar-widget" else k for k in raw["kinds"]}
@@ -57,7 +69,11 @@ class Release(unittest.TestCase):
                     modules = {}
                     for path, spec in payload.items():
                         if path.endswith(".qml"):
-                            self.assertNotRegex(tx.data(spec), rb"(?m)^import QtQuick[ \t]*$")
+                            native = install.lockscreen.NATIVE.get(Path(path).name)
+                            if name == "fibly.lock" and native:
+                                self.assertEqual(tx.data(spec), (self.native / native).read_bytes())
+                            else:
+                                self.assertNotRegex(tx.data(spec), rb"(?m)^import QtQuick[ \t]*$")
                             directory = Path(path).parent
                             modules.setdefault(directory, set()).add(Path(path).name)
                     for directory, files in modules.items():
@@ -106,10 +122,10 @@ class Release(unittest.TestCase):
             self.assertEqual(list(Path(home).iterdir()), [])
 
     def test_component_choices_and_presets(self):
-        self.assertEqual(set(install.PLUGINS) | {"theme", "launcher", "gtk", "optics", "icons"},
+        self.assertEqual(set(install.PLUGINS) | {"theme", "launcher", "gtk", "optics", "icons", "files"},
                          set(install.DESCRIPTIONS))
         self.assertEqual(set(install.DESCRIPTIONS) - install.PRESETS["full"],
-                         {"media", "proton-pass", "sidecast", "icons"})
+                         {"media", "proton-pass", "sidecast", "icons", "files", "lock"})
         for group in install.PRESETS.values():
             self.assertLessEqual(group, set(install.DESCRIPTIONS))
             if "controls" in group:

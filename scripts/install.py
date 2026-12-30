@@ -11,6 +11,9 @@ import subprocess
 import sys
 import tempfile
 
+import folio
+import lockscreen
+
 from layout import (COLOR_READERS, COLOR_SERVICE, PLUGINS, REPLACEMENTS,
                     WIDGETS, merge, needs_sampler, validate, widget)
 from transaction import Install, digest, json_bytes
@@ -49,12 +52,14 @@ DESCRIPTIONS = {
     "icons": "Optional app and folder icon sets, built locally with Node",
     "proton-pass": "Shortcut for an existing Proton Pass installation",
     "sidecast": "Screen sharing widget for existing Sidecast installations",
+    "lock": "Glass clock, date and field using a local clone of Omarchy's lock",
+    "files": "Folio browser, previews and dialogs (builds pinned source locally)",
 }
 PRESETS = {
     "theme": {"theme"},
     "wallpapers": {"picker", "transitions"},
     "bar": {"bar", "controls", "workspaces", "resources"},
-    "full": set(DESCRIPTIONS) - {"icons", "sidecast", "proton-pass", "media"},
+    "full": set(DESCRIPTIONS) - {"icons", "sidecast", "proton-pass", "media", "lock", "files"},
 }
 
 
@@ -91,11 +96,15 @@ def preflight(parts):
         commands |= {"qs", "omarchy-shell"}
         required |= {"shell/Ui/BarWidget.qml", "shell/Commons", "shell/services",
                      "config/omarchy/shell.json"}
-    if parts & {"optics", "launcher"}:
+    if parts & {"optics", "launcher", "files"}:
         commands.add("hyprctl")
         required.add("default/hypr/bootstrap.lua")
     if "theme" in parts:
         commands.add("omarchy-theme-set")
+    if "files" in parts:
+        commands |= {"pacman", "git", "pkg-config", "cmake", "make", "c++"}
+    if "lock" in parts:
+        required.add("shell/plugins/lock/manifest.json")
     if "picker" in parts:
         required.add("shell/plugins/image-picker/list.sh")
     if parts & (COLOR_READERS | {"bar", "launcher", "picker"}):
@@ -116,11 +125,13 @@ def preflight(parts):
     missing += [str(SYSTEM / p) for p in sorted(required) if not (SYSTEM / p).exists()]
     if missing:
         raise ValueError("Missing prerequisites: " + ", ".join(missing))
+    if "files" in parts:
+        folio.prerequisites()
     if "launcher" in parts and not shutil.which("socat"):
         print("Optional socat is unavailable. Launcher will use Quickshell IPC.")
 
 
-def plugin_files(tx, plugin, modules_to_scan=()):
+def plugin_files(tx, plugin, modules_to_scan=(), *, refresh_lock=True):
     """Assemble a revision first, then publish its manifest in one rename.
 
     A Quickshell reload may retain compiled QML and imports at old URLs.
@@ -128,17 +139,26 @@ def plugin_files(tx, plugin, modules_to_scan=()):
     """
     src = SOURCE / "plugins" / plugin
     dest = ".config/omarchy/plugins/" + plugin
-    manifest = json.loads((src / "manifest.json").read_bytes())
+    if plugin == widget("lock") and not refresh_lock and "lock" in tx.before["parts"]:
+        return {name: entry["installed"] for name, entry in tx.before["files"].items()
+                if name.startswith(lockscreen.PLUGIN)}
+    # The partial lock source must never be discovered as a standalone
+    # plugin before its native dependencies have been assembled.
+    manifest_file = "manifest.json.in" if plugin == widget("lock") else "manifest.json"
+    manifest = json.loads((src / manifest_file).read_bytes())
     if manifest["id"] != plugin:
         raise ValueError(f"Plugin identity mismatch in {src}")
     content = {}
+    if plugin == widget("lock"):
+        for key, data in lockscreen.native_files(SYSTEM).items():
+            content[key] = tx.blob(data)
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src).as_posix()
         if rel == "manifest.json" or any(p.startswith((".", "__")) for p in Path(rel).parts):
             continue
         if path.suffix not in {".qml", ".js", ".py", ".json", ".qsb", ".frag"}:
             continue
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink() or not path.is_file() or rel in content:
             raise ValueError(f"Unexpected plugin file at {path}")
         content[rel] = tx.blob(path.read_bytes(), 0o755 if path.name == "fetch-cover.py" else 0o644)
     for filename, consumers in SHARED_TYPES.items():
@@ -174,13 +194,13 @@ def plugin_files(tx, plugin, modules_to_scan=()):
     return result
 
 
-def plugin_set(tx, names):
+def plugin_set(tx, names, *, refresh_lock=True):
     """Publish the entry module after its selected sibling revisions exist."""
     names = set(names)
     first = next((p for p in (widget("bar"), COLOR_SERVICE) if p in names), None)
     result = {}
     for name in sorted(names - {first}):
-        result.update(plugin_files(tx, name))
+        result.update(plugin_files(tx, name, refresh_lock=refresh_lock))
     if first:
         prefix = Path(".config/omarchy/plugins")
         directories = sorted(Path(p).parent.relative_to(prefix).as_posix()
@@ -189,7 +209,7 @@ def plugin_set(tx, names):
     return result
 
 
-def files(tx, parts):
+def files(tx, parts, refresh):
     result = {}
 
     def add(src, dest):
@@ -218,7 +238,7 @@ def files(tx, parts):
     names = {widget(part) for part in parts & PLUGINS.keys()}
     if needs_sampler(parts):
         names.add(COLOR_SERVICE)
-    result.update(plugin_set(tx, names))
+    result.update(plugin_set(tx, names, refresh_lock="lock" in refresh))
     if parts & {"bar", "picker", "launcher"}:
         add(SOURCE / "common/wallpaper.py", f"{PALETTE}/wallpaper.py")
     if "launcher" in parts:
@@ -230,6 +250,11 @@ def files(tx, parts):
     if "optics" in parts:
         for name in ("glass", "borders"):
             add(SOURCE / "hyprland" / f"{name}.lua", ".config/hypr/fibly-" + name + ".lua")
+    if "files" in parts:
+        result.update(folio.payload(tx, refresh="files" in refresh))
+        add(SOURCE / "hyprland/files.lua", ".config/hypr/fibly-files.lua")
+    else:
+        tx.after.pop("filesBuild", None)
     if "gtk" in parts:
         for version in (3, 4):
             add(SOURCE / f"gtk/gtk{version}.css", f".config/gtk-{version}.0/fibly-glass.css")
@@ -274,18 +299,21 @@ def hypr_config(parts):
             "bar", "launcher", "menu", "notifications", "osd", "picker", "transitions"}))
         lines.extend(['require("hypr.fibly-borders")',
                       'assert(loadfile(os.getenv("HOME") .. "/.config/hypr/fibly-glass.lua"))({' + settings + '})'])
+    if "files" in parts:
+        lines.append('require("hypr.fibly-files")')
     return lines
 
 
-def plan(tx, parts, fresh=False, replace=False):
+def plan(tx, parts, fresh=False, replace=False, refresh=None):
     old = set(tx.before["parts"])
+    refresh = parts if refresh is None else set(refresh) | (parts - old)
     if "controls" in parts and "bar" not in parts:
         raise ValueError("Individual controls need the Glass Bar. Include bar or remove controls too.")
     if fresh and "bar" not in parts:
         raise ValueError("--layout glass requires bar.")
     preflight(parts - old)
     tx.after["parts"] = sorted(parts)
-    desired = files(tx, parts)
+    desired = files(tx, parts, refresh)
     for name, target in desired.items():
         tx.manage(name, target, replace=replace)
 
@@ -319,6 +347,11 @@ def plan(tx, parts, fresh=False, replace=False):
         else:
             tx.after.pop("userFields", None)
     lines = hypr_config(parts)
+    if "lock" in refresh or "lock" in old - parts:
+        theme = (ROOT / "shell.toml").read_text()
+        tx.shared(lockscreen.TOKENS,
+                  lambda now, *_: lockscreen.edit_tokens(now, theme, "lock" in parts),
+                  "lock" in parts)
     if lines and not tx.path(HYPR).exists():
         default = (SYSTEM / "config/hypr/hyprland.lua").read_bytes()
     else:
@@ -347,6 +380,7 @@ def main():
     parser.add_argument("--layout", choices=("keep", "glass"), default="keep",
                         help="keep existing positions or opt into a fresh glass layout")
     parser.add_argument("--home", default=str(Path.home()), help="target an existing staging home")
+    parser.add_argument("--files-source", type=Path, help="use a local Git checkout of Folio for an offline build")
     parser.add_argument("--check", action="store_true", help="check all selected prerequisites")
     parser.add_argument("--replace", action="store_true", help="back up and replace conflicting payload files")
     parser.add_argument("--apply", action="store_true", help="write the plan (default is a dry run)")
@@ -368,29 +402,55 @@ def main():
         for path, spec in tx.before["files"].items():
             if tx.inspect(path) != spec["installed"]:
                 print("Modified:", path)
+        if "lock" in parts:
+            try:
+                native = lockscreen.native_files(SYSTEM)
+                for key, content in native.items():
+                    if not any(name.startswith(lockscreen.PLUGIN) and name.endswith("/" + key)
+                               and entry["installed"].get("hash") == digest(content)
+                               for name, entry in tx.before["files"].items()):
+                        print("Omarchy lock changed. Refresh --components lock from your unlocked desktop.")
+                        break
+            except (OSError, ValueError) as error:
+                print("Review the installed lock:", error)
+        if "files" in parts:
+            receipt = tx.before["filesBuild"]
+            if not Path(receipt["package"]).is_file():
+                print("Folio package changed. Files falls back to /usr/bin/folio. Check compatibility before rebuilding.")
+            elif receipt["recipe"] != folio.recipe():
+                print("Files sources changed. Refresh --components files to rebuild.")
         return
     if args.rollback:
         tx.undo()
     else:
+        selection = None
         if args.uninstall:
             parts.clear()
         elif args.remove:
             parts -= parse_list(args.remove)
+            selection = set()
         elif args.choose:
             selection = choose(parts)
-            parts |= selection
         elif args.preset:
-            parts |= PRESETS[args.preset]
+            selection = PRESETS[args.preset]
         elif args.components:
-            parts |= parse_list(args.components)
+            selection = parse_list(args.components)
         elif not parts:
             parts = PRESETS["theme"]
+        if selection:
+            parts |= selection
         if args.check:
             preflight(parts)
             print("Prerequisites present.")
-        plan(tx, parts, args.layout == "glass", args.replace)
+        plan(tx, parts, args.layout == "glass", args.replace, refresh=selection)
+        if args.files_source and folio.pending(tx):
+            folio.check_source(args.files_source)
     print("Target:", tx.home)
     print("Selected:", ", ".join(tx.after["parts"]) or "none")
+    if folio.pending(tx):
+        print(f"Apply builds Folio {folio.VERSION} from", args.files_source or folio.URL, "at", folio.COMMIT)
+    if "lock" in set(tx.after["parts"]) - set(tx.before["parts"]):
+        print("Lock uses a local clone of your installed Omarchy lock. Refresh it after Omarchy updates.")
     print(f"{len(tx.changes)} file change" + ("" if len(tx.changes) == 1 else "s"))
     for path, (old, new) in tx.changes.items():
         if args.verbose or path in (SHELL, HYPR) or path.endswith("/gtk.css"):
@@ -409,6 +469,10 @@ def main():
         else:
             print("Dry run. Re-run with --apply to write this plan.")
         return
+    if folio.pending(tx):
+        lockscreen.guard_live_change(tx)
+        folio.build_pending(tx, args.files_source)
+    lockscreen.guard_live_change(tx)
     tx.commit(args.rollback)
     print("Verified. No applications were restarted.")
     if tx.changes:
@@ -425,6 +489,10 @@ def main():
             print("Start a new session to replace or retire the running launcher.")
         if "gtk" in old | new:
             print("GTK apps pick up CSS changes at next launch.")
+        if folio.RUNNER in tx.changes or folio.BINARY in tx.changes:
+            print("Open Files again. Existing chooser and file manager services use the new version on next login.")
+        if any(k.startswith(lockscreen.PLUGIN) for k in tx.changes):
+            print("Verify with omarchy-shell lock status. Test using omarchy-shell lock preview and click to close.")
 
 
 if __name__ == "__main__":

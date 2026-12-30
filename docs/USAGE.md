@@ -72,6 +72,27 @@ A timed notification shows its remaining lifetime along the edge. The moving end
 
 Omarchy shell menus use the custom renderer. The GTK component styles compatible popovers and context menus. The compositor mask excludes faint client-side shadows from the refracted area, which prevents a second glass frame around many application menus. Applications such as Codex and ChatGPT may draw the inner menu, shortcuts and disabled rows themselves.
 
+## Files
+
+After [installing Files](INSTALL.md#files), open Folio with **Super+Shift+F** on the standard Omarchy bindings. The per-user build shares Folio's preferences and places. The active selection has an accent edge. In columns, a quieter shade shows how you got to the current folder.
+
+| Action | Shortcut |
+| --- | --- |
+| Columns, list or grid | **Ctrl+1**, **Ctrl+2** or **Ctrl+3** |
+| Edit the path | **Ctrl+L** |
+| Search the folder | **/** |
+| Preview the selection and return | **Space**, then **Escape** |
+| Split the window and close the second pane | **Ctrl+Alt+N**, then **Ctrl+W** |
+| See Folio's keyboard shortcuts | **?** |
+
+With the desktop sampler running, open windows follow the current wallpaper. Without a published palette, they take the accent from the active Omarchy theme. Turn off compositor blur for solid surfaces or run `FIBLY_FILES_SOLID=1 folio`. For a one-off reduced-motion session, use `FIBLY_FILES_REDUCED_MOTION=1 folio`. Run `FIBLY_FILES_STOCK=1 folio` for a stock window.
+
+## Lock screen
+
+The [optional lock extension](INSTALL.md#lock-screen) uses the date and time format for the Omarchy language. The clock refreshes once a minute and clears space on short displays. The built-in field stays centered. A configured fingerprint reader gets the native indicator beside the field.
+
+To see the design without locking, run `omarchy-shell lock preview` and click to dismiss. After an Omarchy update, check `python3 scripts/install.py --status` from your checkout. [Refresh or remove the local copy](INSTALL.md#lock-screen) from an unlocked session.
+
 ## Optional apps
 
 The media widget reads local MPRIS state. For recognized Spotify artwork URLs it can fetch a cover image from `i.scdn.co`. Leave `media` unselected to skip that integration. The Proton Pass shortcut opens the installed application. Sidecast uses local discovery tools and the separate Sidecast installation for sharing. Refer to [component requirements](INSTALL.md#component-catalog) before enabling either one.

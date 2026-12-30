@@ -4,8 +4,11 @@ from itertools import combinations
 import json
 import os
 from pathlib import Path
+import shlex
+import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest import mock
 
@@ -13,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import install
 import layout
+import folio
+import lockscreen
+from host_fixture import native_view
 from layout import CONTROLS, PLUGINS, ident, merge
 from transaction import Install, STATE
 
@@ -39,6 +45,16 @@ class Desktop(unittest.TestCase):
         self.h.mkdir()
         self.system = self.root / "omarchy"
         self.system.mkdir()
+        self.native = native_view(self.system)
+        self.package_marker = self.root / "installed package"
+        self.package_marker.touch()
+        self.built = self.root / "folio"
+        self.built.write_text('#!/bin/sh\nprintf "themed %s\\n" "$@"\n')
+        self.compile_files = mock.Mock(return_value=self.built)
+        files_host = mock.patch.multiple(folio, package=lambda: self.package_marker,
+                                         compile_files=self.compile_files)
+        files_host.start()
+        self.addCleanup(files_host.stop)
         for name in install.LINKS.values():
             (self.system / "shell" / name).mkdir(parents=True)
         for name, data in (
@@ -65,6 +81,7 @@ class Desktop(unittest.TestCase):
     def select(self, parts, **kwargs):
         tx = Install(self.h)
         install.plan(tx, parts, **kwargs)
+        folio.build_pending(tx, None)
         tx.commit()
         return tx
 
@@ -110,12 +127,171 @@ class Desktop(unittest.TestCase):
                 self.assertTrue(files.keys() - before.keys())
                 if part not in PLUGINS:
                     self.assertEqual(self.config(), STOCK)
-                if part not in {"launcher", "optics"}:
+                if part not in {"launcher", "optics", "files"}:
                     self.assertEqual(files[install.HYPR], before[install.HYPR])
                 if part not in {"launcher", "picker", "bar"}:
                     self.assertFalse((self.h / install.PALETTE).exists())
                 self.select(set())
                 self.assertEqual(self.state(), before)
+
+    def test_files_build_commit_and_service_commands(self):
+        before = self.state()
+        tx = Install(self.h)
+        install.plan(tx, {"files"})
+        self.assertTrue(folio.pending(tx))
+        self.compile_files.assert_not_called()
+        self.assertEqual(before, self.state())
+        with self.assertRaisesRegex(ValueError, "pending builds"):
+            tx.commit()
+        self.assertFalse((self.h / STATE).exists())
+        folio.build_pending(tx, None)
+        self.assertFalse(folio.pending(tx))
+        tx.commit()
+        self.assertEqual((self.h / folio.BINARY).read_bytes(), self.built.read_bytes())
+        for name, argument in folio.DBUS.items():
+            service = (self.h / (folio.SERVICES + name + ".service")).read_text().splitlines()
+            self.assertIn("Name=" + name, service)
+            self.assertEqual(shlex.split(service[2].removeprefix("Exec=")),
+                             [str(self.h / folio.RUNNER), argument])
+        self.assertEqual(self.select({"files"}).changes, {})
+        self.compile_files.assert_called_once()
+        self.select(set())
+        self.assertEqual(before, self.state())
+
+    def test_files_preserve_arguments_and_fall_back(self):
+        self.select({"files"})
+        launcher = self.h / folio.RUNNER
+        self.assertTrue(os.access(launcher, os.X_OK))
+        stock = self.root / "stock version"
+        stock.write_text('#!/bin/sh\nprintf "stock %s\\n" "$@"\n')
+        stock.chmod(0o755)
+        script = launcher.read_text().replace("/usr/bin/folio", shlex.quote(str(stock)))
+
+        def invoke(override=""):
+            return subprocess.check_output(["/bin/sh", "-c", script, "folio", "two words", "a*b"],
+                                           env={"HOME": str(self.h), "FIBLY_FILES_STOCK": override}, text=True)
+
+        self.assertEqual(invoke(), "themed two words\nthemed a*b\n")
+        self.assertEqual(invoke("1"), "stock two words\nstock a*b\n")
+        self.package_marker.unlink()
+        self.assertEqual(invoke(), invoke("1"))
+        self.package_marker.touch()
+        (self.h / folio.BINARY).unlink()
+        self.assertEqual(invoke(), invoke("1"))
+
+    def test_files_conflict_failed_build_and_concurrent_edit(self):
+        runner = self.write(folio.RUNNER, "my existing launcher")
+        before = self.state()
+        with self.assertRaisesRegex(ValueError, "Existing or edited file"):
+            self.select({"files"})
+        self.compile_files.assert_not_called()
+        self.compile_files.side_effect = OSError("compiler failed")
+        with self.assertRaisesRegex(OSError, "compiler failed"):
+            self.select({"files"}, replace=True)
+        self.assertEqual(before, self.state())
+        self.compile_files.side_effect = None
+        tx = Install(self.h)
+        install.plan(tx, {"files"}, replace=True)
+        folio.build_pending(tx, None)
+        runner.write_text("user edit")
+        with self.assertRaisesRegex(ValueError, "changed during installation"):
+            tx.commit()
+        self.assertEqual(runner.read_text(), "user edit")
+        self.assertFalse((self.h / folio.BINARY).exists())
+
+    def test_lock_native_files_and_color_overlay(self):
+        self.write(lockscreen.TOKENS, "[font]\r\nbase-size = 14\r\n")
+        before = self.state()
+        self.select({"lock"})
+        root = self.h / lockscreen.PLUGIN
+        manifest = json.loads((root / "manifest.json").read_text())
+        self.assertEqual(manifest["omarchy"]["clonedFrom"], "omarchy.lock")
+        self.assertTrue(manifest["keepLoaded"])
+        entry = root / manifest["entryPoints"]["service"]
+        for name, orig in lockscreen.NATIVE.items():
+            self.assertEqual((entry.parent / name).read_bytes(), (self.native / orig).read_bytes())
+        self.assertIn("omarchy.lock", self.config()["disabledPlugins"])
+        self.assertIn("fibly.lock", self.config()["cloneSourceRestores"])
+        self.assertEqual(self.config()["idle"], STOCK["idle"])
+        self.assertEqual(self.config()["bar"], STOCK["bar"])
+        colors = tomllib.loads((self.h / lockscreen.TOKENS).read_text())
+        self.assertEqual(colors["font"]["base-size"], 14)
+        self.assertEqual(colors["lock"], tomllib.loads((ROOT / "shell.toml").read_text())["lock"])
+        self.assertEqual(self.select({"lock"}).changes, {})
+        self.select(set())
+        self.assertEqual(before, self.state())
+
+    def test_lock_rejects_unknown_native_code_or_conflicting_settings(self):
+        token_file = self.write(lockscreen.TOKENS, '[ "lock" ]\ntext = "#ffeedd"\n')
+        before = self.state()
+        with self.assertRaisesRegex(ValueError, "already has"):
+            self.select({"lock"})
+        self.assertEqual(self.state(), before)
+        token_file.unlink()
+        self.write(install.SHELL, json.dumps({**STOCK, "disabledPlugins": ["omarchy.lock"]}))
+        with self.assertRaisesRegex(ValueError, "already disabled"):
+            self.select({"lock"})
+        self.write(install.SHELL, json.dumps(STOCK))
+        (self.native / "NewType.qml").write_text("import QtQuick\nItem {}\n")
+        with self.assertRaisesRegex(ValueError, "module has changed"):
+            self.select({"lock"})
+        self.assertFalse((self.h / STATE).exists())
+
+    def test_optional_components_only_refresh_when_selected(self):
+        before = self.state()
+        self.select({"lock", "files"})
+        (self.native / "Service.qml").write_text("import QtQuick\nItem { LockView {} } // v2\n")
+        self.package_marker = self.root / "updated package"
+        self.package_marker.touch()
+        tx = self.select({"lock", "files", "theme"}, refresh={"theme"})
+        self.assertFalse(any(name.startswith(lockscreen.PLUGIN) for name in tx.changes))
+        self.compile_files.assert_called_once()
+        tx = self.select({"lock", "files"}, refresh=set())
+        self.assertFalse(any(name.startswith(lockscreen.PLUGIN) for name in tx.changes))
+        self.compile_files.assert_called_once()
+        tx = self.select({"lock", "files"})
+        self.assertTrue(any(name.startswith(lockscreen.PLUGIN) for name in tx.changes))
+        self.assertEqual(self.compile_files.call_count, 2)
+        self.select(set())
+        self.assertEqual(before, self.state())
+
+    def test_lock_guard_requires_explicit_unlocked_status(self):
+        tx = Install(self.h)
+        install.plan(tx, {"lock"})
+        safe = dict(locked=False, requested=False, pending=False, secure=False,
+                    sessionLocked=False, authenticating=False)
+        with mock.patch.object(Path, "home", return_value=self.h), \
+                mock.patch.object(subprocess, "check_output") as ipc:
+            ipc.return_value = json.dumps(safe)
+            lockscreen.guard_live_change(tx)
+            self.assertEqual(ipc.call_args.args[0], ["omarchy-shell", "lock", "status"])
+            for status in [{**safe, flag: True} for flag in safe] + [{}, None, {"locked": False}]:
+                ipc.return_value = json.dumps(status)
+                with self.assertRaisesRegex(ValueError, "Unlock"):
+                    lockscreen.guard_live_change(tx)
+            ipc.side_effect = OSError("unavailable")
+            with self.assertRaisesRegex(ValueError, "verify"):
+                lockscreen.guard_live_change(tx)
+        self.assertFalse((self.h / STATE).exists())
+
+    def test_optional_rollback_and_preservation_of_post_install_preferences(self):
+        original = self.state()
+        self.select({"files", "lock"})
+        installed = self.state()
+        self.select({"files"})
+        tx = Install(self.h)
+        tx.undo()
+        tx.commit(rollback=True)
+        self.assertEqual(self.state(), installed)
+        tx = Install(self.h)
+        tx.undo()
+        tx.commit(rollback=True)
+        self.assertEqual(self.state(), original)
+        self.select({"lock"})
+        tokens = self.h / lockscreen.TOKENS
+        tokens.write_text(tokens.read_text() + "[font]\nbase-size = 15\n")
+        self.select(set())
+        self.assertEqual(tomllib.loads(tokens.read_text()), {"font": {"base-size": 15}})
 
     def test_keep_positions_and_user_preferences(self):
         self.select(BAR | {"menu", "notifications"})

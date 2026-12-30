@@ -1,0 +1,1248 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 08151b0..6a2cd15 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -84,6 +84,11 @@ qt_add_resources(folio_core "folio_assets"
+   FILES src/omarchy.svg ${folio_i18n_files}
+ )
+
++# Reuse the portable panel and generated tokens, including in the preview process.
++qt_add_resources(folio_core "liquid_glass"
++  PREFIX "/FolioUI" BASE src
++  FILES src/liquid/GlassPanel.qml src/liquid/Tokens.qml src/liquid/qmldir)
++
+ add_executable(folio src/main.cpp)
+ target_link_libraries(folio PRIVATE folio_core)
+
+diff --git a/src/ChooserBar.qml b/src/ChooserBar.qml
+index e270f2f..46f79c8 100644
+--- a/src/ChooserBar.qml
++++ b/src/ChooserBar.qml
+@@ -126,7 +126,7 @@ Item {
+         // As tall as the bar across the top, with the buttons inset evenly
+         // from the window's bottom and side edges.
+         height: Math.max(Math.round(60 * theme.textScale), Math.ceil(barRow.implicitHeight) + 16)
+-        color: theme.background
++        color: Qt.alpha(theme.darkBackground, .32)
+         enabled: !root.waiting
+         Rectangle { width: parent.width; height: 1; color: Qt.alpha(theme.foreground, 0.12) }
+
+diff --git a/src/FileRow.qml b/src/FileRow.qml
+index adf145b..5213f70 100644
+--- a/src/FileRow.qml
++++ b/src/FileRow.qml
+@@ -71,17 +71,17 @@ Item {
+         onOpened: row.activated()
+     }
+
+-    Rectangle {
++    FilesHighlight {
+         anchors.fill: parent
+-        anchors.leftMargin: 4
+-        anchors.rightMargin: 4
+-        radius: Math.min(4, theme.radius)
+-        border.width: row.dropLit ? 2 : row.cursor ? 1 : 0
+-        border.color: theme.accent
+-        color: row.current || row.dropLit ? Qt.alpha(theme.accent, 0.18)
+-             : row.trail ? Qt.alpha(theme.foreground, 0.08)
+-             : hover.hovered ? Qt.alpha(theme.foreground, 0.05)
+-             : "transparent"
++        anchors.leftMargin: 5
++        anchors.rightMargin: 5
++        anchors.topMargin: 1
++        anchors.bottomMargin: 1
++        active: row.current
++        ancestor: row.trail
++        keyed: row.cursor
++        dropping: row.dropLit
++        pointed: hover.hovered
+     }
+
+     RowLayout {
+@@ -171,7 +171,8 @@ Item {
+             Layout.minimumWidth: 120
+             horizontalAlignment: Text.AlignLeft
+             text: row.name
+-            color: row.cut ? theme.secondaryForeground : row.current ? theme.accent : theme.foreground
++            color: row.cut ? theme.secondaryForeground : row.current ? theme.brightForeground : theme.foreground
++            font.weight: row.current ? Font.DemiBold : Font.Normal
+             elide: Text.ElideMiddle
+         }
+         // The size and date columns grow with the text, so the system's text
+@@ -186,6 +187,7 @@ Item {
+             }
+             color: theme.secondaryForeground
+             size: 12
++            font.features: ({ "tnum": 1 })
+             elide: Text.ElideRight
+         }
+         FolioText {
+@@ -196,6 +198,7 @@ Item {
+             text: Format.when(row.modified, translator.dateLocale)
+             color: theme.secondaryForeground
+             size: 12
++            font.features: ({ "tnum": 1 })
+             elide: Text.ElideRight
+         }
+         // Points to where the next column opens.
+diff --git a/src/FileTile.qml b/src/FileTile.qml
+index 3a794a2..bf031f5 100644
+--- a/src/FileTile.qml
++++ b/src/FileTile.qml
+@@ -95,7 +95,8 @@ Item {
+         width: parent.width - 28
+         text: tile.name
+         color: tile.cut ? theme.secondaryForeground : tile.current ? theme.accent : theme.foreground
+-        size: 12
++        size: 13
++        font.weight: tile.current ? Font.DemiBold : Font.Normal
+         horizontalAlignment: Text.AlignHCenter
+         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+         maximumLineCount: 2
+@@ -122,7 +123,8 @@ Item {
+             return size && date ? qsTr("%1 · %2").arg(size).arg(date) : size || date
+         }
+         color: theme.secondaryForeground
+-        size: 10
++        size: 11
++        font.features: ({ "tnum": 1 })
+         horizontalAlignment: Text.AlignHCenter
+         elide: Text.ElideRight
+     }
+@@ -207,7 +209,7 @@ Item {
+              + "Q4.5 88.5 4.5 " + (88.5 - r) + "Z"
+     }
+
+-    // Folders are a plain card, nothing on it; the name below says the rest.
++    // One tab and a translucent pocket. The file preview beside it is never tinted.
+     Component {
+         id: folderArt
+
+@@ -215,14 +217,33 @@ Item {
+             width: 128
+             height: 92
+             preferredRendererType: Shape.CurveRenderer
++            id: folder
++            readonly property bool lit: tile.current || tile.dropLit
++            readonly property color pearl: theme.glass?.rim ?? theme.brightForeground
++            readonly property color tint: theme.glass?.reflection ?? theme.accent
++            readonly property color face: Qt.tint(theme.folderFill, Qt.alpha(tint, lit ? .42 : hover.hovered ? .23 : .14))
+             ShapePath {
+-                fillColor: tile.current || tile.dropLit ? Qt.tint(theme.folderFill, Qt.alpha(theme.accent, 0.3))
+-                    : hover.hovered ? Qt.tint(theme.folderFill, Qt.alpha(theme.foreground, 0.06))
+-                    : theme.folderFill
+-                strokeColor: tile.current || tile.cursor || tile.dropLit ? theme.accent : "transparent"
+-                strokeWidth: tile.dropLit ? 2.5 : tile.current ? 1.5 : 1
+-                joinStyle: tile.iconRadius > 0 ? ShapePath.RoundJoin : ShapePath.MiterJoin
+-                PathSvg { path: tile.folderPath(tile.iconRadius) }
++                fillGradient: LinearGradient {
++                    x1: 12; y1: 0; x2: 85; y2: 92
++                    GradientStop { position: 0; color: Qt.tint(folder.face, Qt.alpha(theme.accent, .39)) }
++                    GradientStop { position: .42; color: folder.face }
++                    GradientStop { position: 1; color: Qt.alpha(folder.face, .65) }
++                }
++                strokeColor: folder.lit || tile.cursor ? theme.accent : Qt.alpha(folder.pearl, .52)
++                strokeWidth: tile.dropLit || tile.cursor ? 2 : tile.current ? 1.5 : 1
++                joinStyle: ShapePath.RoundJoin
++                PathSvg { path: tile.folderPath(11) }
++            }
++            ShapePath {
++                strokeWidth: 1
++                strokeColor: Qt.alpha(folder.pearl, folder.lit ? .72 : .38)
++                fillGradient: LinearGradient {
++                    x1: 24; y1: 17; x2: 40; y2: 88
++                    GradientStop { position: 0; color: Qt.alpha(folder.pearl, .34) }
++                    GradientStop { position: .23; color: Qt.alpha(folder.pearl, .13) }
++                    GradientStop { position: 1; color: Qt.alpha(folder.tint, folder.lit ? .22 : .04) }
++                }
++                PathRectangle { x: 5.5; y: 18; width: 117; height: 69.5; radius: 10 }
+             }
+         }
+     }
+diff --git a/src/FolderPane.qml b/src/FolderPane.qml
+index 113687a..bb889be 100644
+--- a/src/FolderPane.qml
++++ b/src/FolderPane.qml
+@@ -563,7 +563,7 @@ FocusScope {
+                 anchors.left: parent.left
+                 width: Math.round(parent.width * Math.max(0, Math.min(1, statusBanner.workProgress)))
+                 color: Qt.alpha(theme.accent, 0.10)
+-                Behavior on width { enabled: progressWash.visible; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
++                Behavior on width { enabled: progressWash.visible && !theme.reducedMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+             }
+
+             RowLayout {
+@@ -623,7 +623,7 @@ FocusScope {
+                     anchors.left: parent.left
+                     width: Math.round(parent.width * Math.max(0, Math.min(1, statusBanner.workProgress)))
+                     color: theme.accent
+-                    Behavior on width { enabled: progressFill.visible; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
++                    Behavior on width { enabled: progressFill.visible && !theme.reducedMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                 }
+                 Rectangle {
+                     id: indeterminateFill
+@@ -634,11 +634,11 @@ FocusScope {
+                     width: Math.round(parent.width * 0.28)
+                     color: theme.accent
+                     property real phase: 0
+-                    x: LayoutMirroring.enabled
++                    x: theme.reducedMotion ? Math.round((parent.width - width) * .5) : LayoutMirroring.enabled
+                        ? Math.round(parent.width - (parent.width + width) * phase)
+                        : Math.round((parent.width + width) * phase - width)
+                     NumberAnimation on phase {
+-                        running: progressTrack.visible && indeterminateFill.visible
++                        running: progressTrack.visible && indeterminateFill.visible && !theme.reducedMotion
+                         from: 0
+                         to: 1
+                         duration: 1400
+@@ -886,7 +886,7 @@ FocusScope {
+                     objectName: "sortSaidFade"
+                     running: false
+                     to: 0
+-                    duration: 250
++                    duration: theme.reducedMotion ? 0 : 180
+                 }
+             }
+
+@@ -975,6 +975,16 @@ FocusScope {
+         onPressed: mouse => mouse.button === Qt.BackButton ? backend.back() : backend.forward()
+     }
+
++    // Extend a leading pane's scrim over its disabled sidebar and the
++    // portion of the path bar above it. A sibling pane remains usable.
++    Rectangle {
++        visible: pane.asking && pane.barLeft > 0
++        x: LayoutMirroring.enabled ? pane.width : -pane.barLeft
++        width: pane.barLeft
++        height: pane.height
++        color: Qt.alpha(theme.darkBackground, .58)
++    }
++
+     // Dialogs are loaded lazily on first use so cold start and new panes skip
+     // creating hidden dialog trees. Closing hands the keyboard back via onAskingChanged.
+     Loader {
+diff --git a/src/FolioCheckBox.qml b/src/FolioCheckBox.qml
+index b870f85..f448e44 100644
+--- a/src/FolioCheckBox.qml
++++ b/src/FolioCheckBox.qml
+@@ -17,10 +17,10 @@ AbstractButton {
+         Rectangle {
+             implicitWidth: Math.round(18 * theme.textScale)
+             implicitHeight: Math.round(18 * theme.textScale)
+-            radius: Math.min(3, theme.radius)
++            radius: Math.min(width / 3, 6)
+             color: box.checked ? theme.accent : "transparent"
+-            border.width: box.checked ? 0 : 1
+-            border.color: box.visualFocus ? theme.accent : Qt.alpha(theme.foreground, 0.4)
++            border.width: box.visualFocus ? 2 : box.checked ? 0 : 1
++            border.color: box.visualFocus ? theme.brightForeground : Qt.alpha(theme.foreground, 0.4)
+             Glyph {
+                 anchors.centerIn: parent
+                 visible: box.checked
+diff --git a/src/FolioDialog.qml b/src/FolioDialog.qml
+index ad232af..e07776c 100644
+--- a/src/FolioDialog.qml
++++ b/src/FolioDialog.qml
+@@ -82,19 +82,19 @@ FocusScope {
+         }
+     }
+
+-    Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.55) }
++    Rectangle { anchors.fill: parent; color: Qt.alpha(theme.darkBackground, .58) }
+     MouseArea { anchors.fill: parent; onClicked: dialog.scrimClicked() }
+
+-    Rectangle {
++    FilesSheet {
+         id: card
+         objectName: "dialogCard"
+         anchors.centerIn: parent
+         width: Math.min(Math.max(0, parent.width - 64), Math.round(dialog.cardWidth * theme.textScale))
+         height: Math.min(Math.max(120, parent.height - 32), Math.ceil(column.implicitHeight) + 56)
+-        color: theme.background
+-        border.width: 1
+-        border.color: dialog.edge
+-        radius: theme.radius
++        reflection: dialog.edge
++        // A loaded sheet carries its entire contour through the reveal.
++        scale: dialog.visible ? 1 : .98
++        Behavior on scale { NumberAnimation { duration: theme.reducedMotion ? 0 : 142; easing.type: Easing.OutCubic } }
+         MouseArea { anchors.fill: parent }
+
+         Flickable {
+@@ -137,7 +137,7 @@ FocusScope {
+                     text: dialog.title
+                     wrapMode: Text.Wrap
+                     color: theme.brightForeground
+-                    size: 16
++                    size: 18
+                     font.weight: Font.DemiBold
+                 }
+
+diff --git a/src/FolioMenu.qml b/src/FolioMenu.qml
+index 7cdbd93..26feb9c 100644
+--- a/src/FolioMenu.qml
++++ b/src/FolioMenu.qml
+@@ -1,15 +1,19 @@
+ import QtQuick
+ import QtQuick.Controls
+
+-// A menu in Folio's look: the theme's colors, a hairline border, entries
+-// tinted in the accent when highlighted, and no opening or closing
+-// animation. Used for the right-click menu, its submenus and the sort menu.
++// One shared in-window surface for context, submenu, filter and sort lists.
+ Menu {
+     id: menu
+-    enter: null
+-    exit: null
+-    topPadding: 4
+-    bottomPadding: 4
++    popupType: Popup.Item
++    enter: Transition {
++        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: theme.reducedMotion ? 0 : 92; easing.type: Easing.OutCubic }
++    }
++    exit: Transition {
++        NumberAnimation { property: "opacity"; to: 0; duration: theme.reducedMotion ? 0 : 72; easing.type: Easing.InCubic }
++    }
++    topPadding: 7
++    bottomPadding: 7
++    margins: 6
+     // Submenu entries (Open With, Share) are made from this.
+     delegate: FolioMenuItem { }
+
+@@ -87,12 +91,9 @@ Menu {
+         return widest
+     }
+
+-    background: Rectangle {
+-        implicitWidth: 240
+-        color: theme.background
+-        border.width: 1
+-        border.color: Qt.alpha(theme.foreground, 0.16)
+-        radius: Math.min(6, theme.radius)
++    background: FilesSheet {
++        implicitWidth: 248
++        implicitHeight: 0
+     }
+
+     // Opens at the pointer (`at`, in the window), or (from the keyboard)
+diff --git a/src/FolioMenuItem.qml b/src/FolioMenuItem.qml
+index 376a04c..bc9582a 100644
+--- a/src/FolioMenuItem.qml
++++ b/src/FolioMenuItem.qml
+@@ -4,7 +4,7 @@ import "Format.js" as Format
+
+ // A menu entry: its label, the key that does the same on the right, and for
+ // a submenu Folio's own arrow. Highlighted (by mouse or keyboard) it takes a
+-// tint of the accent; no ripple, no animation.
++// tint of the accent.
+ MenuItem {
+     id: entry
+
+@@ -27,18 +27,18 @@ MenuItem {
+     // steal the highlight under a stationary pointer.
+     hoverEnabled: !menu || !menu.ignoreHover
+     visible: shown
++    opacity: enabled ? 1 : .6
+     height: shown ? implicitHeight : 0
+     activeFocusOnTab: shown
+     implicitHeight: Math.max(32, Math.round(28 * theme.textScale), Math.ceil(implicitContentHeight) + 8)
+-    leftPadding: 14
+-    rightPadding: 14
++    leftPadding: 18
++    rightPadding: 18
+
+-    background: Rectangle {
++    background: FilesHighlight {
+         implicitWidth: 220
+-        x: 4
+-        width: parent.width - 8
+-        radius: Math.min(4, theme.radius)
+-        color: entry.highlighted && entry.enabled ? Qt.alpha(theme.accent, 0.18) : "transparent"
++        x: 6
++        width: parent.width - 12
++        active: entry.highlighted && entry.enabled
+     }
+
+     contentItem: Item {
+@@ -58,14 +58,14 @@ MenuItem {
+             visible: !entry.subMenu
+             text: Format.keys(entry.keys)
+             color: theme.secondaryForeground
+-            size: 11
++            size: 12
+         }
+     }
+
+     // Placed by hand, so mirrored by hand: the arrow and the check go to the
+     // left, and the arrow points where the submenu opens.
+     arrow: Glyph {
+-        x: entry.mirrored ? 14 : entry.width - width - 14
++        x: entry.mirrored ? 18 : entry.width - width - 18
+         anchors.verticalCenter: parent.verticalCenter
+         visible: !!entry.subMenu
+         name: entry.mirrored ? "back" : "forward"
+@@ -73,7 +73,7 @@ MenuItem {
+         color: entry.enabled ? theme.foreground : theme.secondaryForeground
+     }
+     indicator: Glyph {
+-        x: entry.mirrored ? 14 : entry.width - width - 14
++        x: entry.mirrored ? 18 : entry.width - width - 18
+         anchors.verticalCenter: parent.verticalCenter
+         visible: entry.checked
+         name: "check"
+diff --git a/src/FolioText.qml b/src/FolioText.qml
+index 9001b5e..a20c811 100644
+--- a/src/FolioText.qml
++++ b/src/FolioText.qml
+@@ -1,12 +1,12 @@
+ import QtQuick
+
+-// Text in the system's fixed-width font (Omarchy's pick), followed live:
++// Match the desktop UI face and keep Omarchy's live size preference.
+ // `size` is its pixel size at Omarchy's default text size, and the system's
+ // size scales it (Theme.textScale). Always plain text unless a caller asks
+ // otherwise, so filenames and messages with "<" or "&" never parse as markup.
+ Text {
+-    property real size: 13
+-    font.family: theme.fontFamily
++    property real size: 14
++    font.family: "Adwaita Sans"
+     font.pixelSize: Math.round(size * theme.textScale)
+     textFormat: Text.PlainText
+ }
+diff --git a/src/FolioToolTip.qml b/src/FolioToolTip.qml
+index 8cde5b5..887214a 100644
+--- a/src/FolioToolTip.qml
++++ b/src/FolioToolTip.qml
+@@ -13,7 +13,7 @@ ToolTip {
+     enter: null
+     exit: null
+
+-    font.family: theme.fontFamily
++    font.family: "Adwaita Sans"
+     font.pixelSize: Math.round(13 * theme.textScale)
+     padding: 7
+     horizontalPadding: 11
+@@ -23,13 +23,12 @@ ToolTip {
+         textFormat: Text.PlainText
+         font: tip.font
+         wrapMode: Text.Wrap
+-        color: theme.tooltipForeground
++        color: theme.brightForeground
+     }
+
+-    background: Rectangle {
+-        color: theme.tooltipBackground
+-        border.width: 1
+-        border.color: Qt.alpha(theme.foreground, 0.12)
+-        radius: Math.min(4, theme.radius)
++    background: FilesSheet {
++        implicitWidth: 0
++        implicitHeight: 0
++        radius: 11
+     }
+ }
+diff --git a/src/HelpOverlay.qml b/src/HelpOverlay.qml
+index c242c01..cb1e908 100644
+--- a/src/HelpOverlay.qml
++++ b/src/HelpOverlay.qml
+@@ -11,7 +11,7 @@ Rectangle {
+
+     signal dismissed()
+
+-    color: Qt.rgba(0, 0, 0, 0.55)
++    color: Qt.alpha(theme.darkBackground, .58)
+
+     // ↑ ↓, Page Up, Page Down, Home and End, for a window too short for it
+     // all. Tab stays here too, rather than going on to a button behind the
+@@ -128,18 +128,28 @@ Rectangle {
+
+     MouseArea { anchors.fill: parent; onClicked: overlay.dismissed() }
+
+-    Rectangle {
++    FilesSheet {
+         id: card
+         anchors.centerIn: parent
+         width: Math.min(parent.width - overlay.cardMargin * 2, Math.ceil(content.implicitWidth) + overlay.cardPadding * 2)
+         height: Math.min(parent.height - overlay.cardMargin * 2, Math.ceil(content.implicitHeight) + overlay.cardPadding * 2)
+-        color: theme.background
+-        border.width: 1
+-        border.color: Qt.alpha(theme.foreground, 0.16)
+-        radius: theme.radius
+         // Clicks inside don't dismiss it.
+         MouseArea { anchors.fill: parent }
+
++        Rectangle {
++            visible: !flick.atYEnd
++            anchors.left: flick.left
++            anchors.right: flick.right
++            anchors.rightMargin: 9
++            anchors.bottom: flick.bottom
++            height: 16
++            z: 1
++            gradient: Gradient {
++                GradientStop { position: 0; color: Qt.alpha(theme.background, 0) }
++                GradientStop { position: 1; color: Qt.alpha(theme.background, .91) }
++            }
++        }
++
+         Flickable {
+             id: flick
+             anchors.fill: parent
+@@ -266,7 +276,7 @@ Rectangle {
+         Rectangle {
+             visible: !key.word
+             anchors.fill: parent
+-            radius: Math.min(4, theme.radius)
++            radius: 7
+             color: Qt.alpha(theme.foreground, 0.06)
+             border.width: 1
+             border.color: Qt.alpha(theme.foreground, 0.18)
+diff --git a/src/IconButton.qml b/src/IconButton.qml
+index d32afc8..ad9f235 100644
+--- a/src/IconButton.qml
++++ b/src/IconButton.qml
+@@ -25,20 +25,22 @@ AbstractButton {
+     }
+
+     background: Rectangle {
+-        radius: Math.min(4, theme.radius)
+-        color: button.active ? Qt.alpha(theme.accent, 0.16)
+-             : button.hovered && button.enabled ? Qt.alpha(theme.foreground, 0.08)
+-             : "transparent"
++        radius: Math.min(width, height) / 2
++        color: button.active ? Qt.alpha(theme.accent, .2)
++             : Qt.alpha(theme.foreground, !button.enabled ? 0 : button.down ? .22 : button.hovered ? .115 : 0)
++        Behavior on color { ColorAnimation { duration: theme.reducedMotion ? 0 : button.down ? 58 : 92 } }
+     }
+
+     contentItem: Item {
+         Glyph {
+             anchors.centerIn: parent
++            scale: button.down ? .94 : 1
++            Behavior on scale { NumberAnimation { duration: theme.reducedMotion ? 0 : button.down ? 58 : 92; easing.type: Easing.OutCubic } }
+             name: button.glyph
+             size: button.glyphSize
+             color: !button.enabled ? Qt.alpha(theme.foreground, 0.35)
+-                 : button.active ? theme.brightForeground
+-                 : button.quiet && !button.hovered ? Qt.alpha(theme.secondaryForeground, 0.6)
++                 : button.active ? theme.accent
++                 : button.quiet && !button.hovered ? theme.secondaryForeground
+                  : theme.foreground
+         }
+     }
+diff --git a/src/Main.qml b/src/Main.qml
+index 5e6c8a3..55f7115 100644
+--- a/src/Main.qml
++++ b/src/Main.qml
+@@ -24,7 +24,8 @@ ApplicationWindow {
+             return chooser.title
+         return activePane && activePane.paneBackend.title.length > 0 ? activePane.paneBackend.title : qsTr("Files")
+     }
+-    color: theme.background
++    color: "transparent"
++    background: FilesWindow {}
+
+     // Rows and tiles start their drags through this.
+     readonly property alias drags: drags
+@@ -162,7 +163,7 @@ ApplicationWindow {
+         anchors.fill: parent
+         enabled: win.settled
+         opacity: win.settled ? 1 : 0
+-        Behavior on opacity { NumberAnimation { duration: 100 } }
++        Behavior on opacity { NumberAnimation { duration: theme.reducedMotion ? 0 : 92; easing.type: Easing.OutCubic } }
+         // A file chooser cancels on Escape that nothing inside wanted.
+         Keys.enabled: !!chooser
+         Keys.onEscapePressed: chooser.cancel()
+@@ -172,7 +173,7 @@ ApplicationWindow {
+         Rectangle {
+             width: parent.width
+             height: parent.barHeight
+-            color: theme.background
++            color: Qt.alpha(theme.foreground, .018)
+             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.alpha(theme.foreground, 0.12) }
+         }
+
+diff --git a/src/MenuLine.qml b/src/MenuLine.qml
+index 59b2ab8..fde517c 100644
+--- a/src/MenuLine.qml
++++ b/src/MenuLine.qml
+@@ -8,6 +8,7 @@ MenuSeparator {
+     height: shown ? implicitHeight : 0
+     topPadding: 4
+     bottomPadding: 4
++    horizontalPadding: 15
+     contentItem: Rectangle {
+         implicitWidth: 200
+         implicitHeight: 1
+diff --git a/src/OpenWithDialog.qml b/src/OpenWithDialog.qml
+index 8048cc3..07275e0 100644
+--- a/src/OpenWithDialog.qml
++++ b/src/OpenWithDialog.qml
+@@ -81,13 +81,12 @@ FolioDialog {
+         model: dialog.shown
+         currentIndex: dialog.current
+         ScrollBar.vertical: FolioScrollBar { }
+-        delegate: Rectangle {
++        delegate: FilesHighlight {
+             required property var modelData
+             required property int index
+             width: list.width
+             height: dialog.rowHeight
+-            radius: Math.min(4, theme.radius)
+-            color: index === dialog.current ? Qt.alpha(theme.accent, 0.18) : "transparent"
++            active: index === dialog.current
+             FolioText {
+                 anchors.fill: parent
+                 anchors.leftMargin: 12
+diff --git a/src/PathBar.qml b/src/PathBar.qml
+index 2e7677b..f38eafb 100644
+--- a/src/PathBar.qml
++++ b/src/PathBar.qml
+@@ -127,6 +127,7 @@ Rectangle {
+
+         PlainField {
+             id: pathField
++            font.family: theme.fontFamily
+             Layout.fillWidth: true
+             visible: bar.editing
+             font.pixelSize: Math.round(14 * theme.textScale)
+@@ -279,13 +280,13 @@ Rectangle {
+                             // No separator after / itself: "/ run", not "/ / run".
+                             visible: crumb.index > 0 && !(crumb.index === 1 && backend.crumbs[0].name === "/")
+                             text: "/"
+-                            color: Qt.alpha(theme.foreground, 0.35)
+-                            size: 14
++                            color: Qt.alpha(theme.foreground, .46)
++                            size: 16
+                         }
+                         FolioText {
+                             text: crumb.modelData.name
+                             color: crumb.last || crumbDrop.lit ? theme.brightForeground : crumbMouse.containsMouse ? theme.foreground : theme.secondaryForeground
+-                            size: 14
++                            size: 16
+                             font.weight: crumb.last ? Font.DemiBold : Font.Normal
+                             // Files dropped on a folder up the path land in
+                             // it, the way to take something out of the
+@@ -296,10 +297,10 @@ Rectangle {
+                                 anchors.fill: parent
+                                 anchors.margins: -4
+                                 z: -1
+-                                visible: crumbDrop.lit
+-                                radius: Math.min(4, theme.radius)
+-                                color: Qt.alpha(theme.accent, 0.16)
+-                                border.width: 1
++                                visible: crumbDrop.lit || crumbMouse.containsMouse
++                                radius: 8
++                                color: Qt.alpha(theme.accent, crumbDrop.lit ? .16 : .09)
++                                border.width: crumbDrop.lit ? 1 : 0
+                                 border.color: theme.accent
+                             }
+                             ItemDrop {
+@@ -329,29 +330,36 @@ Rectangle {
+             implicitWidth: 6
+         }
+         // Mirrored, back points right.
+-        Row {
++        FilesGroup {
+             visible: bar.showNav
+-            spacing: 0
+-            IconButton {
+-                objectName: "backButton"
+-                implicitWidth: Math.round(28 * theme.textScale)
+-                glyph: LayoutMirroring.enabled ? "forward" : "back"
+-                text: qsTr("Back")
+-                enabled: backend.canBack
+-                onClicked: {
+-                    bar.stopEditing()
+-                    backend.back()
++            implicitWidth: history.implicitWidth
++            implicitHeight: history.implicitHeight + 2
++            divided: true
++            Row {
++                id: history
++                anchors.centerIn: parent
++                spacing: 0
++                IconButton {
++                    objectName: "backButton"
++                    implicitWidth: Math.round(34 * theme.textScale)
++                    glyph: LayoutMirroring.enabled ? "forward" : "back"
++                    text: qsTr("Back")
++                    enabled: backend.canBack
++                    onClicked: {
++                        bar.stopEditing()
++                        backend.back()
++                    }
+                 }
+-            }
+-            IconButton {
+-                objectName: "forwardButton"
+-                implicitWidth: Math.round(28 * theme.textScale)
+-                glyph: LayoutMirroring.enabled ? "back" : "forward"
+-                text: qsTr("Forward")
+-                enabled: backend.canForward
+-                onClicked: {
+-                    bar.stopEditing()
+-                    backend.forward()
++                IconButton {
++                    objectName: "forwardButton"
++                    implicitWidth: Math.round(34 * theme.textScale)
++                    glyph: LayoutMirroring.enabled ? "back" : "forward"
++                    text: qsTr("Forward")
++                    enabled: backend.canForward
++                    onClicked: {
++                        bar.stopEditing()
++                        backend.forward()
++                    }
+                 }
+             }
+         }
+@@ -367,6 +375,4 @@ Rectangle {
+             onClicked: bar.closeRequested()
+         }
+     }
+-
+-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.alpha(theme.foreground, 0.12) }
+ }
+diff --git a/src/PlainButton.qml b/src/PlainButton.qml
+index e879bb7..d842696 100644
+--- a/src/PlainButton.qml
++++ b/src/PlainButton.qml
+@@ -2,7 +2,7 @@ import QtQuick
+ import QtQuick.Controls
+
+ // A dialog button: the accent when it's the main choice, red when it
+-// erases something, quiet otherwise. No ripple, no animation.
++// erases something, quiet otherwise.
+ AbstractButton {
+     id: button
+     property bool primary: false
+@@ -15,6 +15,9 @@ AbstractButton {
+     implicitWidth: Math.max(88, Math.ceil(implicitContentWidth) + leftPadding + rightPadding)
+     implicitHeight: Math.max(Math.round(36 * theme.textScale), Math.ceil(implicitContentHeight) + 12)
+     hoverEnabled: true
++    opacity: enabled ? 1 : .55
++    scale: down ? .97 : 1
++    Behavior on scale { NumberAnimation { duration: theme.reducedMotion ? 0 : button.down ? 58 : 92; easing.type: Easing.OutCubic } }
+     Accessible.name: text
+     // Tab reaches it, a click doesn't take the keyboard: clicking acts, and
+     // leaves the keyboard where it was.
+@@ -27,10 +30,11 @@ AbstractButton {
+     Keys.onEnterPressed: clicked()
+
+     background: Rectangle {
+-        radius: Math.min(4, theme.radius)
+-        color: button.filled ? (button.hovered ? Qt.lighter(button.fill, 1.08) : button.fill)
+-             : button.hovered ? Qt.alpha(theme.foreground, 0.10)
+-             : Qt.alpha(theme.foreground, 0.05)
++        radius: 13
++        color: button.filled ? (button.down ? Qt.darker(button.fill, 1.08) : button.hovered ? Qt.lighter(button.fill, 1.06) : button.fill)
++             : Qt.alpha(theme.foreground, button.down ? .22 : button.hovered ? .115 : .055)
++        border.color: Qt.alpha(theme.foreground, button.hovered ? .34 : .21)
++        Behavior on color { ColorAnimation { duration: theme.reducedMotion ? 0 : button.down ? 58 : 92 } }
+
+         // A ring around the button that has the keyboard, however it got
+         // there (Tab, or a dialog opening on it). It sits clear of the
+diff --git a/src/PlainField.qml b/src/PlainField.qml
+index 4964de0..3c166cf 100644
+--- a/src/PlainField.qml
++++ b/src/PlainField.qml
+@@ -5,8 +5,8 @@ import QtQuick.Controls
+ // and the hint inside it, where it stays (no floating label animation).
+ TextField {
+     id: field
+-    font.family: theme.fontFamily
+-    font.pixelSize: Math.round(13 * theme.textScale)
++    font.family: "Adwaita Sans"
++    font.pixelSize: Math.round(14 * theme.textScale)
+     color: theme.brightForeground
+     selectionColor: theme.accent
+     selectedTextColor: theme.accentForeground
+@@ -19,10 +19,10 @@ TextField {
+     bottomPadding: 9
+     background: Rectangle {
+         implicitHeight: Math.round(38 * theme.textScale)
+-        color: theme.darkBackground
+-        border.width: 1
+-        border.color: field.activeFocus ? theme.accent : Qt.alpha(theme.foreground, 0.18)
+-        radius: Math.min(4, theme.radius)
++        color: Qt.alpha(theme.darkBackground, .74)
++        border.width: field.activeFocus ? 2 : 1
++        border.color: field.activeFocus ? theme.accent : Qt.alpha(theme.foreground, .23)
++        radius: 12
+     }
+
+     FolioText {
+diff --git a/src/PreviewPane.qml b/src/PreviewPane.qml
+index a89fe06..b7e1c3d 100644
+--- a/src/PreviewPane.qml
++++ b/src/PreviewPane.qml
+@@ -406,6 +406,11 @@ Rectangle {
+                 implicitWidth: Math.max(Math.round(88 * theme.textScale), Math.ceil(appName.implicitWidth) + Math.ceil(arrow.implicitWidth) + 6 + leftPadding + rightPadding)
+                 implicitHeight: Math.max(Math.round(28 * theme.textScale), Math.ceil(implicitContentHeight) + 8)
+                 text: current ? current.name : qsTr("Choose")
++                background: Rectangle {
++                    radius: 10
++                    color: Qt.alpha(theme.foreground, opensWith.hovered ? .115 : .055)
++                    border.color: opensWith.activeFocus ? theme.accent : Qt.alpha(theme.foreground, .21)
++                }
+                 contentItem: RowLayout {
+                     spacing: 6
+                     FolioText { id: appName; Layout.fillWidth: true; size: 12; text: opensWith.text; elide: Text.ElideMiddle; color: theme.foreground; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+@@ -507,8 +512,10 @@ Rectangle {
+             Accessible.name: text
+             onClicked: pane.trashed ? pane.folderPane.paneFileOps.restore([pane.item.path]) : pane.folderPane.paneBackend.open(pane.item.path)
+             background: Rectangle {
+-                radius: Math.min(4, theme.radius)
+-                color: openButton.hovered ? Qt.lighter(theme.accent, 1.08) : theme.accent
++                radius: 13
++                color: openButton.down ? Qt.darker(theme.accent, 1.08) : openButton.hovered ? Qt.lighter(theme.accent, 1.06) : theme.accent
++                border.color: Qt.alpha(theme.foreground, .24)
++                Behavior on color { ColorAnimation { duration: theme.reducedMotion ? 0 : 86 } }
+             }
+             contentItem: RowLayout {
+                 // A long app name ends in … rather than running past the button.
+diff --git a/src/PreviewWindow.qml b/src/PreviewWindow.qml
+index 5069d02..0d13c04 100644
+--- a/src/PreviewWindow.qml
++++ b/src/PreviewWindow.qml
+@@ -18,7 +18,8 @@ ApplicationWindow {
+     minimumHeight: 360
+     visible: true
+     title: previewer.item.name || qsTr("Files")
+-    color: theme.darkBackground
++    color: "transparent"
++    background: FilesWindow { preview: true }
+
+     Material.theme: theme.light ? Material.Light : Material.Dark
+     Material.accent: theme.accent
+@@ -99,7 +100,7 @@ ApplicationWindow {
+             Rectangle {
+                 Layout.fillWidth: true
+                 implicitHeight: Math.max(Math.round(60 * theme.textScale), Math.ceil(headerRow.implicitHeight) + 12)
+-                color: theme.background
++                color: Qt.alpha(theme.foreground, .018)
+
+                 RowLayout {
+                     id: headerRow
+diff --git a/src/Sidebar.qml b/src/Sidebar.qml
+index 469ed84..25b9607 100644
+--- a/src/Sidebar.qml
++++ b/src/Sidebar.qml
+@@ -8,7 +8,7 @@ import "Format.js" as Format
+ Rectangle {
+     id: sidebar
+
+-    color: theme.background
++    color: Qt.alpha(theme.darkBackground, .35)
+     // A long sidebar scrolls inside itself instead of spilling over the
+     // status bar below it.
+     clip: true
+@@ -309,7 +309,8 @@ Rectangle {
+         Layout.bottomMargin: 6
+         color: theme.secondaryForeground
+         size: 11
+-        font.letterSpacing: 1.3
++        font.letterSpacing: 1.05
++        font.weight: Font.DemiBold
+         font.capitalization: Font.AllUppercase
+     }
+
+@@ -353,7 +354,7 @@ Rectangle {
+         property string detail
+         // Room at the row's far end (its left, when mirrored), for the dismiss
+         // button over it. Padding isn't mirrored by itself.
+-        readonly property real endPadding: dismiss.visible ? dismiss.implicitWidth + 6 : 14
++        readonly property real endPadding: dismissText.length > 0 ? dismiss.implicitWidth + 6 : 14
+         // What a plugin says about this folder: a status, and an icon of
+         // its own.
+         readonly property var mark: dropPath.length > 0 ? plugins.marks[dropPath] : undefined
+@@ -368,12 +369,12 @@ Rectangle {
+         focusPolicy: Qt.NoFocus
+         Accessible.name: text
+
+-        background: Rectangle {
+-            radius: Math.min(4, theme.radius)
+-            color: row.active || row.dropLit ? Qt.alpha(theme.accent, 0.16)
+-                 : row.hovered && row.enabled ? Qt.alpha(theme.foreground, 0.06) : "transparent"
+-            border.width: row.dropLit ? 2 : row.keyed ? 1 : 0
+-            border.color: theme.accent
++        background: FilesHighlight {
++            active: row.active
++            pointed: row.hovered && row.enabled
++            marker: true
++            dropping: row.dropLit
++            keyed: row.keyed
+         }
+
+         ItemDrop {
+@@ -390,7 +391,7 @@ Rectangle {
+             Glyph {
+                 name: row.mark && row.mark.icon ? row.mark.icon : row.glyph
+                 opacity: !row.glyph ? 0 : row.dimmed && !row.hovered && !row.keyed ? 0.65 : 1
+-                color: row.active ? theme.brightForeground
++                color: row.active ? theme.accent
+                      : row.dimmed && !row.hovered && !row.keyed ? theme.secondaryForeground : theme.foreground
+             }
+             ColumnLayout {
+@@ -402,6 +403,7 @@ Rectangle {
+                     Layout.fillWidth: true
+                     horizontalAlignment: Text.AlignLeft
+                     text: row.text
++                    font.weight: row.active ? Font.DemiBold : Font.Normal
+                     elide: Text.ElideRight
+                     color: row.active ? theme.brightForeground
+                          : row.dimmed && !row.hovered && !row.keyed ? theme.secondaryForeground : theme.foreground
+@@ -456,9 +458,17 @@ Rectangle {
+         sourceComponent: ViewButtons { pane: sidebar.pane }
+     }
+
++    FilesGroup {
++        anchors.fill: viewButtons
++        anchors.margins: -2
++        visible: !!viewButtons.item
++        z: -1
++    }
++
+     // Rows scrolling off the bottom fade out above the buttons.
+     Rectangle {
+         id: fade
++        visible: !flick.atYEnd
+         z: 1
+         anchors.left: flick.left
+         anchors.right: flick.right
+@@ -466,7 +476,7 @@ Rectangle {
+         height: 28
+         gradient: Gradient {
+             GradientStop { position: 0; color: Qt.alpha(sidebar.color, 0) }
+-            GradientStop { position: 1; color: sidebar.color }
++            GradientStop { position: 1; color: Qt.alpha(sidebar.color, .52) }
+         }
+     }
+
+diff --git a/src/Spinner.qml b/src/Spinner.qml
+index e8e085f..be9b14b 100644
+--- a/src/Spinner.qml
++++ b/src/Spinner.qml
+@@ -29,7 +29,7 @@ Item {
+             }
+         }
+         RotationAnimator on rotation {
+-            running: spinner.visible
++            running: spinner.visible && !theme.reducedMotion
+             from: 0
+             to: 360
+             duration: 900
+diff --git a/src/SpringOpen.qml b/src/SpringOpen.qml
+index cdfcd45..8373ace 100644
+--- a/src/SpringOpen.qml
++++ b/src/SpringOpen.qml
+@@ -16,11 +16,11 @@ SequentialAnimation {
+     onStopped: lit = true
+
+     PauseAnimation { duration: 700 }
+-    PropertyAction { target: spring; property: "lit"; value: false }
++    PropertyAction { target: spring; property: "lit"; value: !!theme.reducedMotion }
+     PauseAnimation { duration: 75 }
+     PropertyAction { target: spring; property: "lit"; value: true }
+     PauseAnimation { duration: 75 }
+-    PropertyAction { target: spring; property: "lit"; value: false }
++    PropertyAction { target: spring; property: "lit"; value: !!theme.reducedMotion }
+     PauseAnimation { duration: 75 }
+     PropertyAction { target: spring; property: "lit"; value: true }
+     PauseAnimation { duration: 75 }
+diff --git a/src/ViewButtons.qml b/src/ViewButtons.qml
+index f8225e2..35f713d 100644
+--- a/src/ViewButtons.qml
++++ b/src/ViewButtons.qml
+@@ -10,8 +10,7 @@ Row {
+     required property var pane
+     readonly property var host: ApplicationWindow.window
+
+-    // Small, as well as grey: they're for the odd moment, not for show.
+-    readonly property int buttonSize: Math.round(26 * theme.textScale)
++    readonly property int buttonSize: Math.max(32, Math.round(26 * theme.textScale))
+
+     spacing: 4
+
+@@ -49,28 +48,32 @@ Row {
+         contentItem: Item {
+             Rectangle {
+                 anchors.centerIn: parent
+-                width: Math.round(15 * theme.textScale)
+-                height: Math.round(15 * theme.textScale)
++                width: Math.round(16 * theme.textScale)
++                height: Math.round(16 * theme.textScale)
+                 radius: width / 2
+                 color: "transparent"
+                 border.width: 1
+-                border.color: help.hovered ? theme.foreground : Qt.alpha(theme.secondaryForeground, 0.4)
++                border.color: help.hovered ? theme.foreground : theme.secondaryForeground
+                 FolioText {
+                     anchors.centerIn: parent
+                     text: "?"
+                     size: 9
+-                    color: help.hovered ? theme.foreground : Qt.alpha(theme.secondaryForeground, 0.6)
++                    color: help.hovered ? theme.foreground : theme.secondaryForeground
+                 }
+             }
+         }
+-        background: null
++        background: Rectangle {
++            radius: height / 2
++            color: Qt.alpha(theme.foreground, help.down ? .20 : help.hovered ? .11 : 0)
++            Behavior on color { ColorAnimation { duration: theme.reducedMotion ? 0 : 86 } }
++        }
+     }
+     // In a file chooser, the app's filters when it gives a choice of them:
+     // a menu over the button, which names the one in use on hover.
+     IconButton {
+         id: filterButton
+         quiet: true
+-        glyphSize: 13
++        glyphSize: 16
+         implicitWidth: buttons.buttonSize
+         implicitHeight: buttons.buttonSize
+         visible: !!chooser && chooser.filters.length > 1
+@@ -98,7 +101,7 @@ Row {
+     // Shows the current view; clicking moves to the next one.
+     IconButton {
+         quiet: true
+-        glyphSize: 13
++        glyphSize: 16
+         implicitWidth: buttons.buttonSize
+         implicitHeight: buttons.buttonSize
+         glyph: buttons.pane.viewMode
+@@ -111,7 +114,7 @@ Row {
+     IconButton {
+         id: sortButton
+         quiet: true
+-        glyphSize: 13
++        glyphSize: 16
+         implicitWidth: buttons.buttonSize
+         implicitHeight: buttons.buttonSize
+         // Shows the order in use, and says it on hover.
+diff --git a/src/main.cpp b/src/main.cpp
+index 7b111bc..2776a97 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -243,7 +243,7 @@ static int preview(QGuiApplication &app) {
+
+     Translator translator;
+     app.installTranslator(&translator);
+-    Theme theme;
++    Theme theme{Theme::Appearance::Glass};
+     // The system's fixed-width font (Omarchy's pick) and its size, followed
+     // live: Folio's own font.
+     theme.followSystemFont();
+@@ -270,7 +270,7 @@ static int preview(QGuiApplication &app) {
+ // its first dialog so D-Bus activation at login stays fast.
+ struct Session {
+     Translator translator;
+-    Theme theme;
++    Theme theme{Theme::Appearance::Glass};
+     Places places;
+     Thumbnails thumbnails;
+     Plugins plugins;
+diff --git a/src/theme.cpp b/src/theme.cpp
+index bc68a2e..a8eb291 100644
+--- a/src/theme.cpp
++++ b/src/theme.cpp
+@@ -1,5 +1,6 @@
+ // Theme watching follows Omacut (MIT, David Heinemeier Hansson).
+ #include "theme.h"
++#include "glasspalette.h"
+ #include "pathwatch.h"
+
+ #include <QDir>
+@@ -120,8 +121,9 @@ Palette readPalette(const QString &path) {
+
+ } // namespace
+
+-Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, const QString &events)
+-    : QObject(parent),
++Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, const QString &events,
++             Appearance appearance)
++    : QObject(parent), m_glassEnabled(appearance == Appearance::Glass),
+       m_directory(directory.isEmpty() ? QDir::homePath() + "/.local/state/omarchy/current" : directory) {
+     m_fontFamily = QGuiApplication::font().family();
+     m_debounce.setSingleShot(true);
+@@ -153,11 +155,32 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl,
+             refreshRounding();
+             return;
+         }
+-        const auto value = QJsonDocument::fromJson(m_roundingProcess.readAllStandardOutput()).object().value("int");
+-        if (code != 0 || status != QProcess::NormalExit || !value.isDouble() || value.toInt(-1) < 0)
++        if (code != 0 || status != QProcess::NormalExit)
+             return;
+-        if (value.toInt() != m_radius) {
+-            m_radius = value.toInt();
++        int radius = m_radius;
++        bool motion = false, blur = false;
++        const auto output = QString::fromUtf8(m_roundingProcess.readAllStandardOutput());
++        // Use the same batched query and config-change events as the shell.
++        // Before the answer arrives the surface is dense and still.
++        for (const auto &chunk : output.split(QRegularExpression("\\n\\s*\\n"), Qt::SkipEmptyParts)) {
++            const auto option = QJsonDocument::fromJson(chunk.toUtf8()).object();
++            const auto name = option.value("option").toString();
++            if (!m_glassEnabled || name == "decoration:rounding")
++                radius = std::max(0, option.value("int").toInt(radius));
++            if (name == "animations:enabled")
++                motion = option.value("bool").toBool();
++            if (name == "decoration:blur:enabled")
++                blur = option.value("bool").toBool();
++        }
++        const auto toggles = QDir::homePath() + "/.local/state/omarchy/toggles/hypr/";
++        blur = blur && !QFileInfo::exists(toggles + "window-opaque.lua")
++                    && qEnvironmentVariable("QT_QUICK_BACKEND") != "software"
++                    && !qEnvironmentVariableIsSet("FIBLY_FILES_SOLID");
++        motion = motion && !qEnvironmentVariableIsSet("FIBLY_FILES_REDUCED_MOTION");
++        if (radius != m_radius || blur != m_translucent || motion != m_motion) {
++            m_radius = radius;
++            m_translucent = blur;
++            m_motion = motion;
+             emit changed();
+         }
+     });
+@@ -183,7 +206,18 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl,
+                 refreshRounding();
+         });
+     }
+-    recomputeColors();
++    // Select the appearance before the first compositor query. Both the
++    // ordinary session and the separate preview process get one batch.
++    if (m_glassEnabled) {
++        watchGlassPalette(*this, [this](const QVariantMap &colors) {
++            if (colors != m_tones) {
++                m_tones = colors;
++                applyGlass();
++            }
++        });
++    } else {
++        recomputeColors();
++    }
+     reload();
+ }
+
+@@ -204,7 +238,11 @@ void Theme::refreshRounding() {
+         m_roundingAgain = true;
+         return;
+     }
+-    m_roundingProcess.start(m_hyprctl, {"-j", "getoption", "decoration:rounding"});
++    if (m_glassEnabled)
++        m_roundingProcess.start(m_hyprctl, {"-j", "--batch",
++            "getoption decoration:rounding ; getoption animations:enabled ; getoption decoration:blur:enabled"});
++    else
++        m_roundingProcess.start(m_hyprctl, {"-j", "getoption", "decoration:rounding"});
+     m_roundingTimeout.start();
+ }
+
+@@ -243,6 +281,42 @@ void Theme::recomputeColors() {
+     m_folderFill = ensureRatio(m_lighterBackground, bg, surfaceFloor);
+ }
+
++void Theme::applyGlass() {
++    // The gallery, bar and launcher already sample the wallpaper. Use the
++    // published roles, or an ink surface tinted by the current Omarchy accent.
++    const auto tint = m_tones.isEmpty()
++        ? readPalette(m_directory + "/theme/colors.toml").colors.value("accent", QColor("#cbb6fa"))
++        : m_tones.value("accent").value<QColor>();
++    const auto tone = [this](const char *name, QColor fallback) {
++        const auto color = m_tones.value(QLatin1String(name)).value<QColor>();
++        return color.isValid() ? color : fallback;
++    };
++    const auto ink = [](QColor color, QColor fallback) {
++        return luminance(color) < 0.035 ? color : fallback;
++    };
++    const auto base = ink(tone("base", mix(QColor("#11121a"), tint, .055)), QColor("#191822"));
++    const auto deep = ink(tone("deep", mix(base, QColor(Qt::black), .42)), QColor("#120f19"));
++    const auto accent = ensureRatio(tone("accent", tint), QColor("#41414a"), 4.7);
++    const auto rim = tone("rim", QColor("#eff5ff"));
++    const QVariantMap glass{{"base", base}, {"deep", deep}, {"rim", rim},
++                            {"glow", tone("glow", tint)}, {"accent", accent},
++                            {"flash", tone("flash", tint)}, {"reflection", tone("reflection", tint)}};
++    if (m_glass == glass)
++        return;
++    m_glass = glass;
++    m_light = false;
++    m_colors = {{"background", base}, {"dark_background", deep},
++                {"lighter_background", mix(base, rim, .12)}, {"foreground", QColor("#f1f3f8")},
++                {"bright_foreground", QColor("#ffffff")}, {"accent", accent},
++                {"red", QColor("#eea1b5")}, {"yellow", QColor("#e8ce9e")}, {"green", QColor("#abd1b7")},
++                {"cyan", QColor("#a5d5d7")}, {"blue", QColor("#adbef1")},
++                {"magenta", QColor("#d6ade9")}, {"orange", QColor("#ebb89e")}};
++    recomputeColors();
++    m_accentForeground = QColor("#191329");
++    m_secondaryForeground = QColor("#c8cede");
++    emit changed();
++}
++
+ void Theme::reload() {
+     refreshRounding();
+     // A theme switch replaces symlinks and files, so watch the parents too and
+@@ -251,6 +325,12 @@ void Theme::reload() {
+     armPathWatch(m_watcher, {m_directory, m_directory + "/theme", m_directory + "/theme/colors.toml",
+                              m_directory + "/theme/shell.toml"}, true);
+
++    if (m_glassEnabled) {
++        applyGlass();
++        if (m_followingFont)
++            readSystemFont(false);
++        return;
++    }
+     const Palette palette = readPalette(m_directory + "/theme/colors.toml");
+     if (palette.colors != m_colors || palette.light != m_light) {
+         m_colors = palette.colors;
+diff --git a/src/theme.h b/src/theme.h
+index fda4683..0b6593a 100644
+--- a/src/theme.h
++++ b/src/theme.h
+@@ -7,12 +7,16 @@
+ #include <QObject>
+ #include <QProcess>
+ #include <QTimer>
++#include <QVariantMap>
+
+ // The Omarchy palette, followed live. A file manager draws far more surface
+ // than a one-tool app, so it reads the whole colors.toml rather than only the
+ // accent, and the Material style flips with the theme's light or dark mode.
+ class Theme : public QObject {
+     Q_OBJECT
++    Q_PROPERTY(QVariantMap glass READ glass NOTIFY changed)
++    Q_PROPERTY(bool reducedMotion READ reducedMotion NOTIFY changed)
++    Q_PROPERTY(bool solid READ solid NOTIFY changed)
+     Q_PROPERTY(QColor accent READ accent NOTIFY changed)
+     Q_PROPERTY(QColor accentForeground READ accentForeground NOTIFY changed)
+     Q_PROPERTY(QColor background READ background NOTIFY changed)
+@@ -45,12 +49,18 @@ class Theme : public QObject {
+     Q_PROPERTY(qreal textScale READ textScale NOTIFY fontChanged)
+
+ public:
++    enum class Appearance { System, Glass };
++
+     // `events` is Hyprland's event socket; with neither it nor `hyprctl`
+     // given, the running Hyprland's.
+     explicit Theme(const QString &currentDirectory = {}, QObject *parent = nullptr, const QString &hyprctl = {},
+-                   const QString &events = {});
++                   const QString &events = {}, Appearance appearance = Appearance::System);
++    explicit Theme(Appearance appearance) : Theme({}, nullptr, {}, {}, appearance) {}
+     ~Theme() override;
+
++    QVariantMap glass() const { return m_glass; }
++    bool reducedMotion() const { return !m_motion; }
++    bool solid() const { return !m_translucent; }
+     QColor accent() const { return color("accent"); }
+     QColor accentForeground() const { return m_accentForeground; }
+     QColor background() const { return color("background"); }
+@@ -97,6 +107,11 @@ signals:
+ private:
+     QColor color(const QString &key) const;
+     void recomputeColors();
++    void applyGlass();
++    const bool m_glassEnabled;
++    bool m_motion = false;
++    bool m_translucent = false;
++    QVariantMap m_tones, m_glass;
+     void reload();
+     void refreshRounding();
+     void watchFontConfigs(const QString &rearmPrefix = {});

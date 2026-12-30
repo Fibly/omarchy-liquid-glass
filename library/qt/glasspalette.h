@@ -9,33 +9,28 @@
 #include <QQmlContext>
 #include <QQmlPropertyMap>
 #include <QTimer>
+#include <functional>
 
 // Share Omarchy's local wallpaper palette with this window. Watch the small
 // published result, so no app has to sample or decode the wallpaper again.
-inline void installGlassPalette(QQmlApplicationEngine &engine) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0)
-    auto *palette = QQmlPropertyMap::create(&engine);
-#else
-    auto *palette = new QQmlPropertyMap(&engine);
-#endif
-    palette->insert(QStringLiteral("tones"), QVariantMap{});
-    engine.rootContext()->setContextProperty(QStringLiteral("desktopGlass"), palette);
+// Native clients can fold the same validated colors into their own theme.
+// The first available palette is delivered synchronously, then on changes.
+inline void watchGlassPalette(QObject &owner, std::function<void(const QVariantMap &)> publish) {
     const auto runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (runtime.isEmpty() || !QDir::isAbsolutePath(runtime)) return;
     const auto path = runtime + QStringLiteral("/omarchy-glass-active.json");
-    auto *watch = new QFileSystemWatcher(palette);
-    auto *settle = new QTimer(palette);
+    auto *watch = new QFileSystemWatcher(&owner);
+    auto *settle = new QTimer(&owner);
     settle->setSingleShot(true);
     settle->setInterval(48);
-    const auto read = [palette,watch,runtime,path] {
+    const auto read = [publish,watch,runtime,path] {
         // Atomic replacement changes the inode. Rearm before reading, and
         // listen on the directory only while the published file is missing.
         if (!watch->files().contains(path)) watch->addPath(path);
         if (!watch->files().contains(path)) {
             if (!watch->directories().contains(runtime)) watch->addPath(runtime);
             if (!watch->addPath(path)) {
-                if (!palette->value(QStringLiteral("tones")).toMap().isEmpty())
-                    palette->insert(QStringLiteral("tones"), QVariantMap{});
+                publish({});
                 return;
             }
         }
@@ -54,13 +49,26 @@ inline void installGlassPalette(QQmlApplicationEngine &engine) {
             if (!color.isValid()) return;
             colors.insert(key,color);
         }
-        if (palette->value(QStringLiteral("tones")).toMap() != colors)
-            palette->insert(QStringLiteral("tones"),colors);
+        publish(colors);
     };
     QObject::connect(watch, &QFileSystemWatcher::fileChanged, settle, [settle]{ settle->start(); });
     QObject::connect(watch, &QFileSystemWatcher::directoryChanged, settle, [settle,path]{
         if (QFile::exists(path) && !settle->isActive()) settle->start();
     });
-    QObject::connect(settle, &QTimer::timeout, palette, read);
+    QObject::connect(settle, &QTimer::timeout, &owner, read);
     read();
+}
+
+inline void installGlassPalette(QQmlEngine &engine) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0)
+    auto *palette = QQmlPropertyMap::create(&engine);
+#else
+    auto *palette = new QQmlPropertyMap(&engine);
+#endif
+    palette->insert(QStringLiteral("tones"), QVariantMap{});
+    engine.rootContext()->setContextProperty(QStringLiteral("desktopGlass"), palette);
+    watchGlassPalette(*palette, [palette](const QVariantMap &colors) {
+        if (palette->value(QStringLiteral("tones")).toMap() != colors)
+            palette->insert(QStringLiteral("tones"), colors);
+    });
 }
