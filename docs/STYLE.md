@@ -15,6 +15,14 @@ This guide describes the Fibly desktop and the portable controls in [omarchy-liq
 3. **Give color a job.** The background sets the tint. Its brightest distinct detail lights the rim, active marker and meters. The button label remains legible when either color changes.
 4. **Move the material with the content.** A panel closes with its reflection, blur and input region. No bright rectangle should linger after the last label fades.
 
+## Use regular app icons
+
+In the launcher, app grid, dock, menus, system tray, Files and notifications, use the icon supplied by the app or the user's icon theme. If it's missing, use the system's stock application icon and keep the app name available.
+
+Keep the artwork's colors, silhouette, transparency and aspect ratio intact. Never generate a replacement or add a glass plate, rim or reflection to an icon. Apply glass to the panel. Show focus and selection on the row or with a separate marker below the icon.
+
+The [24-unit grid](PATTERNS.md#use-icons-and-live-readings) is for UI glyphs such as search, back and close. The offline reference uses sample artwork for its demo apps.
+
 ## Start with a working app
 
 The focus timer is a small offline app with browser and Qt Quick versions. Each uses the same [countdown logic](../library/examples/timer.js) and original [lake illustration](../library/examples/horizon.svg). The browser draws a blurred surface. The native example uses a denser body over the illustration so it can run in Qt's software renderer.
@@ -302,12 +310,12 @@ Draw the face and both edges from the same rounded contour. Inset its bounding b
 | Menus | 36 px context rows, 50 px main menu rows or 46 px on short displays, 44 px minimum for touch controls |
 | Launcher | Maximum 648 px, 30 px radius, 76 px search band, five 62 px app icons at full width |
 | Below 490 px | 23 px radius, 15 px gutter, 63 px search band |
-| Glyphs | 24-unit grid, roughly 2-unit strokes, rounded caps and joins, 16 px display size |
+| UI glyphs | 24-unit grid, roughly 2-unit strokes, rounded caps and joins, 16 px display size |
 | Meter | 6 px high, 8 px under the label, tabular figures aligned at the end |
 
 Use Adwaita Sans or a system sans. A practical scale is 12 px captions, 13 px controls, 14 px body, 15 px results, 18 px titles and 22 px launcher input. The desktop uses 19 px for resource and battery headings and 20 px for a month name. Reserve the boldest weight for a decision or the next line to scan. The portable kit uses 400, 500 and 600. Let language and display settings increase the line box.
 
-Keep primary rows and their corresponding headers on the same grid. Reserve shortcut and arrow slots before hover. Center a symbol by its visible ink. Keep app artwork recognizable, at its natural aspect ratio, without an added launcher tile. Use an outlined status symbol for availability and a distinct active mark.
+Keep primary rows and their corresponding headers on the same grid. Reserve shortcut and arrow slots before hover. Center a symbol by its visible ink. Use an outlined status symbol for availability and a distinct active mark.
 
 On narrow surfaces, hide optional descriptions before moving the label or truncating a value. Keep actions accessible through a menu. Reflow the list into one scrollable region with a reachable close action. Mirror placement and directional chevrons for right-to-left reading.
 

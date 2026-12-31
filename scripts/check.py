@@ -50,7 +50,7 @@ def main():
     node = find("node")
     for file in ("tests/desktop.mjs", "library/tests/web.test.js"):
         run(node, file)
-    for file in [*Path("library").rglob("*.js"), *Path("components/icons").glob("*.mjs")]:
+    for file in Path("library").rglob("*.js"):
         run(node, "--check", file, quiet=True)
     for name in ("toggle", "pi-prompt"):
         run(find("bash"), "-n", Path("components/launcher") / name)

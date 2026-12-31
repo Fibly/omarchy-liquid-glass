@@ -33,8 +33,9 @@ Install the selected parts of Fibly Liquid Glass for my current desktop user.
 5. Apply the reviewed selection with --apply. Leave the layout on keep
    unless I explicitly selected glass. Switch using omarchy-theme-set
    fibly-liquid-glass only if theme is selected AND the switch above is yes.
-   Otherwise keep my current theme and wallpaper. Do not opt into icons,
-   media or app integrations unless I selected them.
+   Otherwise keep my current theme and wallpaper. Keep regular app and
+   folder icons. If the old icon pack is active, follow the restoration
+   steps in docs/INSTALL.md. Only enable media or integrations I selected.
 6. Follow docs/INSTALL.md for activation. If the session is locked, skip
    reloads and tell me what remains. Do not unlock, sign out, restart my
    apps, change system privileges or clear notifications to test the UI.

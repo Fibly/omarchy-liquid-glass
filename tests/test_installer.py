@@ -120,7 +120,7 @@ class Desktop(unittest.TestCase):
 
     def test_isolation(self):
         before = self.state()
-        for part in install.DESCRIPTIONS.keys() - {"icons", "controls"}:
+        for part in install.DESCRIPTIONS.keys() - {"controls"}:
             with self.subTest(part=part):
                 self.select({part})
                 files = self.state()
@@ -133,6 +133,45 @@ class Desktop(unittest.TestCase):
                     self.assertFalse((self.h / install.PALETTE).exists())
                 self.select(set())
                 self.assertEqual(self.state(), before)
+
+    def test_regular_icons_survive_all_components(self):
+        original = self.write(".local/share/icons/hicolor/scalable/apps/demo.svg", "personal")
+        selected = self.write(".local/state/omarchy/current/icons.name", "original\n")
+        desktop = self.write(".local/share/applications/demo.desktop", "[Desktop Entry]\nIcon=demo\n")
+        tx = self.select(set(install.DESCRIPTIONS))
+        self.assertFalse(any("/icons/" in name or name.endswith("icons.name") for name in tx.changes))
+        self.assertEqual(original.read_text(), "personal")
+        self.assertEqual(selected.read_text(), "original\n")
+        self.assertEqual(desktop.read_text(), "[Desktop Entry]\nIcon=demo\n")
+
+    def test_retire_old_icon_receipt(self):
+        # Recreate an older receipt without a generator or real application art.
+        local = ".local/share/icons/old/index.theme"
+        managed = ".config/omarchy/icons/old/sample.svg.tpl"
+        self.write(local, "prior")
+        self.write(".config/omarchy/icons/old/keep.svg", "unmanaged")
+        original = self.state()
+        tx = Install(self.h)
+        tx.after["parts"] = ["icons"]
+        tx.manage(local, tx.blob(b"old theme"), replace=True)
+        tx.manage(managed, tx.blob(b"old art"))
+        tx.commit()
+        previous = self.state()
+        tx = Install(self.h)
+        install.plan(tx, set(tx.before["parts"]))
+        self.assertEqual(self.state(), previous)
+        self.assertEqual(tx.after["parts"], [])
+        tx.commit()
+        self.assertEqual(self.state(), original)
+        self.assertEqual(Install(self.h).before["files"], {})
+        tx = Install(self.h)
+        tx.undo()
+        tx.commit(rollback=True)
+        self.assertEqual(self.state(), previous)
+        self.write(managed, "edited")
+        with self.assertRaisesRegex(ValueError, "edited file"):
+            self.select({"icons", "theme"})
+        self.assertEqual((self.h / managed).read_text(), "edited")
 
     def test_files_build_commit_and_service_commands(self):
         before = self.state()

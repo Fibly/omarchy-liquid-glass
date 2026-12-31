@@ -240,7 +240,19 @@ async function verify(page, width) {
   } else {
     check(one(".date").getBoundingClientRect().right < one(".spaces").getBoundingClientRect().left,"clock overlaps workspaces");
     check(one(".spaces").getBoundingClientRect().right < one(".indicators").getBoundingClientRect().left,"workspace overlap");
+    const appArt=all("#icons button > svg:first-child");
+    function checkArtwork(node) {
+      const paint=win.getComputedStyle(node);
+      check(paint.filter==="none" && paint.boxShadow==="none" && paint.opacity==="1" &&
+            paint.backgroundImage==="none" && paint.backgroundColor==="rgba(0, 0, 0, 0)",
+            "app artwork must keep its original appearance");
+    }
+    check(appArt.length===5,"missing preview artwork");
+    appArt.forEach(checkArtwork);
     input(one("#term"),"mo");
+    const resultIcon=one("#results button > svg:first-child");
+    checkArtwork(resultIcon);
+    check(resultIcon.isEqualNode(appArt[0]),"search replaced the app icon");
     key("ArrowDown");
     check(doc.activeElement===one("#results button"),"search navigation");
     doc.activeElement.click();

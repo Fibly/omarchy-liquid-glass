@@ -1074,7 +1074,7 @@ ShellRoot {
                         readonly property real arrival: card.reveal
                         Image {
                             id: icon
-                            source: root.appIconUrl(app.modelData.value?.icon || "") || root.appIconUrl("application-x-executable") || Qt.resolvedUrl("Emblem.svg")
+                            source: root.appIconUrl(app.modelData.value?.icon || "") || root.appIconUrl("application-x-executable") || root.appIconUrl("application-default-icon")
                             fillMode: Image.PreserveAspectFit
                             sourceSize: Qt.size(144,144)
                             mipmap: true

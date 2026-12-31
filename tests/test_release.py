@@ -122,10 +122,13 @@ class Release(unittest.TestCase):
             self.assertEqual(list(Path(home).iterdir()), [])
 
     def test_component_choices_and_presets(self):
-        self.assertEqual(set(install.PLUGINS) | {"theme", "launcher", "gtk", "optics", "icons", "files"},
+        self.assertFalse((ROOT / "components" / "icons").exists())
+        with self.assertRaisesRegex(ValueError, "Unknown selection"):
+            install.parse_list("launcher,icons")
+        self.assertEqual(set(install.PLUGINS) | {"theme", "launcher", "gtk", "optics", "files"},
                          set(install.DESCRIPTIONS))
         self.assertEqual(set(install.DESCRIPTIONS) - install.PRESETS["full"],
-                         {"media", "proton-pass", "sidecast", "icons", "files", "lock"})
+                         {"media", "proton-pass", "sidecast", "files", "lock"})
         for group in install.PRESETS.values():
             self.assertLessEqual(group, set(install.DESCRIPTIONS))
             if "controls" in group:

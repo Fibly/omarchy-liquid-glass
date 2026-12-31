@@ -78,7 +78,7 @@ h2 { font-size: clamp(32px,3.2vw,44px); }
 #icons button:hover { background: #ffffff12; }
 #icons button:hover svg { transform: translateY(-3px) scale(1.06); }
 #icons button:active svg { transform: scale(.96); }
-#icons svg { width: min(64%,var(--fg-size-launcher-icon)); height: auto; filter: drop-shadow(0 4px 5px #08041428); stroke: none; transition: transform 138ms var(--fg-ease-settle); }
+#icons svg { width: min(64%,var(--fg-size-launcher-icon)); height: auto; stroke: none; transition: transform 138ms var(--fg-ease-settle); }
 #results { padding-top: 8px; }
 #results p { text-align: center; margin: 15px; color: white; }
 #results button { min-height: var(--fg-size-result); font-size: var(--fg-type-result); padding-block: 4px; }
@@ -213,7 +213,9 @@ footer a { margin-left: auto; }
   #component-list button { text-align: center; min-height: 44px; padding: 8px; }
 }
 
-#spacing { margin-top: var(--fg-space-xl); }
+.app-art { margin-top: var(--fg-space-xl); max-width: 78ch; font-size: 14px; }
+.app-art strong { color: var(--fg-color-text); margin-inline-end: var(--fg-space-sm); }
+#spacing { margin-top: var(--fg-space-lg); }
 #spacing summary {
   display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none;
   width: fit-content; padding-block: 8px; font-weight: 550; font-size: 15px;

@@ -96,7 +96,7 @@ For a pair of actions, add a `Row` with `width: body.width` and `spacing: FG.Tok
 
 **Row inset.** In a web navigation list, `.fg-row` has a 1 px border, 12 px inline padding and a 12 px gap. With a 16 px icon and an 18 px panel inset, the first label starts **59 px** from the leading edge (18 + 1 + 12 + 16 + 12). Give iconless siblings the same empty slot. Align column headings with the labels and section titles with the row boxes. Reserve the same trailing slot in each row for a check or submenu arrow, including while idle.
 
-Draw related symbols on the 24-unit grid (`size.iconGrid`). Inspect visible ink at 16 px (`size.icon`) next to the actual type. A chevron's bounding box can look centered while its tip looks displaced. Adjust the drawing inside the slot. Keep the slot and hit area fixed.
+Draw UI glyphs on the 24-unit grid (`size.iconGrid`). Inspect visible ink at 16 px (`size.icon`) next to the actual type. A chevron's bounding box can look centered while its tip looks displaced. Adjust the drawing inside the slot. Keep the slot and hit area fixed.
 
 ## Choose type for the reading task
 
@@ -161,7 +161,9 @@ Use locale-aware number, unit, date and plural formatting. Keep sentences transl
 
 ## Use icons and live readings
 
-A small family of related symbols should share a baseline, stroke and optical weight. At 24 units, begin with 2-unit rounded strokes and a 2-unit inset. Test the actual 16 px raster beside text and at fractional scale. Center circles by their diameter, check asymmetrical shapes by visible area, and keep the outer button stable if an icon changes. Mirror a navigation chevron. Preserve artwork whose direction conveys a real property, such as a chart axis or an application logo. Hide decorative symbols from assistive technology when adjacent text already supplies the name.
+**App icons.** Center each [regular app icon](STYLE.md#use-regular-app-icons) in a fixed slot. Fit the whole image with CSS `object-fit: contain` or Qt Quick `Image.PreserveAspectFit`. Keep the same slot for the stock fallback. Test a wide icon and a missing icon. On hover, the label should stay aligned and the artwork should remain free of glass effects.
+
+**UI glyphs.** Related symbols should share a baseline, stroke and optical weight. At 24 units, begin with 2-unit rounded strokes and a 2-unit inset. Test the actual 16 px raster beside text and at fractional scale. Center circles by their diameter, check asymmetrical shapes by visible area, and keep the outer button stable if an icon changes. Mirror a navigation chevron. Preserve artwork whose direction conveys a real property, such as a chart axis or an application logo. Hide decorative symbols from assistive technology when adjacent text already supplies the name.
 
 For a resource list, keep label and value on one baseline, reserve the same width for the value column and respect the measurement's actual range. Use a number and a unit next to the meter. Avoid using a red or green fill as the sole threshold indicator. For multiple series add direct labels, line patterns or different point shapes, and supply a table or text summary. Update the reading when data arrives. If it stops arriving, mark a stale value and expose the last update time. Never announce every intermediate frame of a meter animation.
 

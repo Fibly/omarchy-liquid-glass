@@ -75,11 +75,18 @@ Use `--components` with one name or a comma-separated list. The first 13 compone
 | `media` | Now playing and playback controls | Needs an MPRIS player. Spotify cover art can make a network request |
 | `proton-pass` | Proton Pass shortcut | Opens an installed desktop or web app through `gio` or `gtk-launch` |
 | `sidecast` | Screen sharing widget | Requires an existing Sidecast installation with CastMirror and DoubleTake, plus `avahi-browse` |
-| `icons` | Optional icon set and folder icons | Built locally from Omarchy's Papercraft set with Node.js. Activate separately |
 | `lock` | Localized clock, date and a wallpaper lens behind the native field | Uses a local copy of the installed Omarchy lock. Refresh after OS updates |
 | `files` | Folio browser, preview windows, menus and file chooser | Builds the matching upstream source locally. Requires Folio 0.8.7 |
 
 Optional integrations use applications already on your system. This repository includes the widgets, with no account profiles or third-party application binaries. Some components install a shared color reader even when the launcher or bar is absent. It disappears when its last consumer is removed.
+
+### Restoring regular app icons
+
+New installs keep your existing icon settings. Liquid Glass leaves system and application icon files in place. It draws the panels, selection and focus around the artwork.
+
+If you previously enabled the old pack, run `omarchy icons set Original` to restore the icons supplied by each app. If you separately selected the pack in GTK or Qt, switch those settings back to your usual icon theme. Omarchy defaults to Adwaita. Reopen apps that cache icons.
+
+For a previously installed pack, use `python3 scripts/install.py --status` to check the installer record. Review `python3 scripts/install.py --verbose` before applying the update. The next normal `--apply` retires the old managed files and restores any originals saved in the journal. Edited files receive the usual conflict check. Files installed outside this installer remain yours to manage.
 
 ### Files
 
@@ -130,7 +137,7 @@ Follow the installer output for the parts you chose. Applying files never trigge
 2. For `optics`, `launcher` or `files` in an existing session, run `hyprctl reload config-only && hyprctl configerrors`. Check for new errors before continuing. If a setting is unsupported, remove the corresponding component using the steps below and reload again.
 3. For shell plugins, start a new session or run `omarchy-restart-shell` **while unlocked**. Close any live popup first. A shell restart interrupts open panels and may interrupt transient notifications.
 4. On first install, run `~/.config/quickshell/command-palette/toggle --warm` to start the launcher without showing it. For upgrades or removal, the next login replaces the previous process.
-5. GTK apps pick up the new stylesheet on their next launch. To opt into the alternate icon set, run `omarchy-icons-set 'Liquid Glass'`.
+5. GTK apps pick up the new stylesheet on their next launch.
 
 Check the result. Skip checks for components you left out.
 
@@ -159,7 +166,7 @@ The private journal is in `~/.local/state/omarchy-liquid-glass/`. Keep it while 
 - **Keep local changes.** An edited payload or a conflicting file stops the plan. Compare it first. Only add `--replace` if you have inspected the specific conflict and saved any edits you want to keep. The installer retains the pre-install version for removal. Shared configuration files and parent directories must be regular paths. Linked configurations require a manual merge.
 - **Reverse the last transaction.** Preview `python3 scripts/install.py --rollback`, then repeat with `--apply`. This refuses to overwrite files changed after that transaction. Use component removal to merge later settings.
 - **Remove a component.** Preview `python3 scripts/install.py --remove launcher`, then repeat with `--apply`. To remove the bar while keeping the independent meters and workspace widget, use `--remove bar,controls`. The required bar and its individual controls leave together.
-- **Uninstall everything.** First switch to another installed theme if Liquid Glass is active. If its icon set is active, switch to your previous set or run `omarchy-icons-set Original`. Preview `python3 scripts/install.py --uninstall` and repeat with `--apply`. Follow the reload instructions for the affected parts. The journal remains available after uninstall.
+- **Uninstall everything.** First switch to another installed theme if Liquid Glass is active. Preview `python3 scripts/install.py --uninstall` and repeat with `--apply`. Follow the reload instructions for the affected parts. The journal remains available after uninstall.
 
 ### Where the files go
 
@@ -174,6 +181,5 @@ The private journal is in `~/.local/state/omarchy-liquid-glass/`. Keep it while 
 | `.config/quickshell/command-palette/` | Launcher, links to system shell types and shared wallpaper reader |
 | `.config/hypr/` | `fibly-*.lua` and a bounded block in `hyprland.lua` |
 | `.config/gtk-{3,4}.0/` | `fibly-glass.css` and a bounded import in `gtk.css` |
-| `.config/omarchy/icons/liquid-glass/` and `.local/share/icons/FiblyGlass/` | Optional icon set |
 
 To inspect a plan for a disposable profile, create an empty directory and pass `--home /path/to/profile`. Every subsequent installer command for that profile needs the same option. Shell and theme commands always affect their own running environment.

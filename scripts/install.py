@@ -9,7 +9,6 @@ import shlex
 import shutil
 import subprocess
 import sys
-import tempfile
 
 import folio
 import lockscreen
@@ -49,7 +48,6 @@ DESCRIPTIONS = {
     "notifications": "Notification service with a clockwise lifetime outline",
     "osd": "Volume, brightness and status overlays",
     "media": "Now playing and controls (optional Spotify cover requests)",
-    "icons": "Optional app and folder icon sets, built locally with Node",
     "proton-pass": "Shortcut for an existing Proton Pass installation",
     "sidecast": "Screen sharing widget for existing Sidecast installations",
     "lock": "Clock, date and refracting wallpaper lens on a local copy of Omarchy's lock",
@@ -59,7 +57,7 @@ PRESETS = {
     "theme": {"theme"},
     "wallpapers": {"picker", "transitions"},
     "bar": {"bar", "controls", "workspaces", "resources"},
-    "full": set(DESCRIPTIONS) - {"icons", "sidecast", "proton-pass", "media", "lock", "files"},
+    "full": set(DESCRIPTIONS) - {"sidecast", "proton-pass", "media", "lock", "files"},
 }
 
 
@@ -112,9 +110,6 @@ def preflight(parts):
     if "launcher" in parts:
         required.add("shell/plugins/menu")
         commands |= {"flock", "bash", "notify-send"}
-    if "icons" in parts:
-        commands.add("node")
-        required.add("icons/papercraft")
     if "proton-pass" in parts:
         commands |= {"gtk-launch", "gio", "notify-send"}
     if "sidecast" in parts:
@@ -254,7 +249,7 @@ def files(tx, parts, refresh):
         add(SOURCE / "common/wallpaper.py", f"{PALETTE}/wallpaper.py")
     if "launcher" in parts:
         add(SOURCE / "common/Wallpaper.qml", f"{PALETTE}/Wallpaper.qml")
-        tree(SOURCE / "launcher", PALETTE, {".js", ".qml", ".svg", ".py", "toggle", "pi-prompt"})
+        tree(SOURCE / "launcher", PALETTE, {".js", ".qml", ".py", "toggle", "pi-prompt"})
         for link, target in LINKS.items():
             result[f"{PALETTE}/{link}"] = {"link": str(SYSTEM / "shell" / target)}
         add(SOURCE / "hyprland/launcher.lua", ".config/hypr/fibly-launcher.lua")
@@ -269,11 +264,6 @@ def files(tx, parts, refresh):
     if "gtk" in parts:
         for version in (3, 4):
             add(SOURCE / f"gtk/gtk{version}.css", f".config/gtk-{version}.0/fibly-glass.css")
-    if "icons" in parts:
-        with tempfile.TemporaryDirectory() as temp:
-            subprocess.run(["node", SOURCE / "icons/build.mjs", temp, SYSTEM / "icons/papercraft"], check=True)
-            tree(Path(temp) / "theme/FiblyGlass", ".local/share/icons/FiblyGlass")
-            tree(Path(temp) / "set/liquid-glass", ".config/omarchy/icons/liquid-glass")
     return result
 
 
@@ -317,6 +307,10 @@ def hypr_config(parts):
 
 def plan(tx, parts, fresh=False, replace=False, refresh=None):
     old = set(tx.before["parts"])
+    # The ordinary journal cleanup below restores any files the retired
+    # icon pack replaced. Never scan or rewrite a user's icon directories.
+    if "icons" in old:
+        parts = parts - {"icons"}
     refresh = parts if refresh is None else set(refresh) | (parts - old)
     if "controls" in parts and "bar" not in parts:
         raise ValueError("Individual controls need the Glass Bar. Include bar or remove controls too.")
@@ -408,6 +402,9 @@ def main():
         raise ValueError("Run as the target desktop user. No sudo required.")
     tx = Install(args.home)
     parts = set(tx.before["parts"])
+    if "icons" in parts and not args.rollback:
+        print("Legacy icon pack detected. The next apply retires its managed files.")
+        print("If you selected it in Omarchy, first run: omarchy icons set Original")
     if args.status:
         print("Installed:", ", ".join(sorted(parts)) or "none")
         for path, spec in tx.before["files"].items():

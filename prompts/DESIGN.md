@@ -16,7 +16,9 @@ Apply the Fibly Liquid Glass design system to the requested interface. Preserve 
 
 **Connect the desktop palette only when the host opts in.** Follow the [integration guide](../docs/STYLE.md#follow-the-desktop-palette). In Qt, call `installGlassPalette(engine)` before loading QML and bind the panel's `tones` to `desktopGlass.tones`. For a local web view, pass host-validated colors to `FiblyGlass.setPalette`. Keep file access in the host. Check the result with the palette present, changed and absent.
 
-**Use the shared controls.** Prefer the packaged CSS or Qt Quick components. For another toolkit, map the source tokens to its native style API. Use the user's regular app icons in launcher results. Draw small system icons on a 24-unit grid with rounded strokes. Align numbers using tabular figures. Show unavailable readings explicitly and keep zero distinct.
+**Use [regular app icons](../docs/STYLE.md#use-regular-app-icons).** Preserve the app or system artwork in the launcher, app grid, dock, menus, tray, Files and notifications. Use a stock system icon if the app icon is missing. Never generate replacements, add glass plates or alter the artwork. Reserve the 24-unit grid and rounded strokes for UI glyphs such as search and back.
+
+**Use the shared controls.** Prefer the packaged CSS or Qt Quick components. For another toolkit, map the source tokens to its native style API. Align numbers using tabular figures. Show unavailable readings explicitly and keep zero distinct.
 
 **Make every state work.** Support pointer, keyboard and touch where applicable. Show focus, hover, press, selected, disabled, empty and error states. Use the app's existing shortcuts. Make drag operations possible with the keyboard. Keep focus and scroll position during reordering. Include recovery for removable items.
 

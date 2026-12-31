@@ -1,5 +1,10 @@
 # Release history
 
+## Regular app icons
+
+- Removed the optional icon generator, replacement artwork and installer choice. All 18 components keep regular app icons.
+- An update retires the old managed pack using the installation journal. See [Restoring regular app icons](docs/INSTALL.md#restoring-regular-app-icons) if you previously enabled it.
+
 ## 1.1.0
 
 ### Desktop

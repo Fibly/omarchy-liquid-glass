@@ -38,7 +38,7 @@ python3 scripts/install.py --preset full --layout glass --apply
 omarchy-theme-set fibly-liquid-glass
 ```
 
-Start a new session when convenient, or follow the [activation steps](docs/INSTALL.md#activate). The [installation guide](docs/INSTALL.md) covers all 19 components, prerequisites, backups, partial removal and rollback. Files, the lock extension, media controls, Proton Pass, Sidecast and a separate icon set are opt-in.
+Start a new session when convenient, or follow the [activation steps](docs/INSTALL.md#activate). The [installation guide](docs/INSTALL.md) covers all 18 components, prerequisites, backups, partial removal and rollback. Files, the lock extension, media controls, Proton Pass and Sidecast are opt-in. All components keep regular app icons. [Upgrading from the old icon pack](docs/INSTALL.md#restoring-regular-app-icons) explains how to restore the originals.
 
 ## Make the bar yours
 
